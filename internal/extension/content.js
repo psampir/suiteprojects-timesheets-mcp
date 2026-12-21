@@ -1224,7 +1224,7 @@
         background-color: rgba(13, 148, 136, 0.12) !important;
       }
       #${BANNER_ID} {
-        position: fixed; top: 12px; right: 12px;
+        position: fixed; bottom: 12px; right: 12px;
         z-index: 2147483647; background: #f0fdfa; color: #134e4a;
         border: 1px solid #99f6e4; border-left: 6px solid #0f766e; border-radius: 12px;
         padding: 12px 38px 12px 46px; font: 13px/1.45 system-ui, sans-serif;

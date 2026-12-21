@@ -1,6 +1,9 @@
 // Generic demo screenshots (no account, no network): the real extension in
 // an isolated browser profile against a polished fixture page at a fake
-// tenant hostname. Captures docs/images/grid-before.png,
+// tenant hostname. The fixture recreates the SuiteProjects weekly grid
+// layout (sidebar, header tabs, dark project/phase header, light day boxes,
+// per-day hour inputs with a separate notes-icon column, total row) with
+// generic demo data. Captures docs/images/grid-before.png,
 // grid-filled.png (banner + highlighted cells) and grid-dialog.png (notes
 // dialog). Popup captures come from the real-login script
 // (screenshots.mjs); see scripts/README.md.
@@ -40,86 +43,171 @@ function currentWeek() {
   const days = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    days.push({ label: d.toLocaleDateString("en-US", { weekday: "short" }) + " " + d.getDate(), iso: iso(d) });
+    days.push({
+      num: String(d.getDate()),
+      dow: d.toLocaleDateString("en-US", { weekday: "short" }),
+      iso: iso(d),
+    });
   }
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  const monday = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 2);
   return {
     startISO: iso(start),
     endISO: iso(end),
     periodText: `Timesheet for ${fmt(start)} to ${fmt(end)}`,
+    rangeLabel: `${start.toLocaleDateString("en-US", { month: "long" })} ${start.getDate()}-${end.getDate()}, ${end.getFullYear()}`,
+    lastUpdate: `Last update on ${fmt(monday)} 09:40`,
     days,
-    mondayISO: iso(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 2)),
+    mondayISO: iso(monday),
   };
 }
 
 const week = currentWeek();
 
-function rowHTML(n) {
+const ICONS = {
+  pin: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M15.5 3a1 1 0 0 1 .9.5l4 6a1 1 0 0 1-.9 1.5h-3.2l-2 6.2a1 1 0 0 1-1.7.4l-1.3-1.6-4.2 4.2a1 1 0 0 1-1.4-1.4l4.2-4.2-1.6-1.3a1 1 0 0 1 .4-1.7l6.2-2H9.5a1 1 0 0 1-.9-1.5l4-6a1 1 0 0 1 .9-.5Z" fill="#8a97a5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M6 7h12l-1 13H7L6 7Zm-1.5-3h5l1 2h3l1-2h5v2h-16V4Z" fill="#8a97a5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#64748b" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  note: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#9aa7b4"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1H10c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3Zm-2 15h4v1.5H10V18Zm1 3h2v1h-2v-1Z" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#2563eb"/><circle cx="55" cy="48" r="27" fill="none" stroke="#fff" stroke-width="8"/><path d="M55 34v14l10 6" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 30h14M14 48h10M14 66h14" stroke="#bfdbfe" stroke-width="7" stroke-linecap="round"/></svg>',
+};
+
+function navIcon(kind) {
+  const common = 'width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  switch (kind) {
+    case "plus":
+      return `<svg ${common}><path d="M12 4v16M4 12h16"/></svg>`;
+    case "check":
+      return `<svg ${common}><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>`;
+    case "home":
+      return `<svg ${common}><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>`;
+    case "clock":
+      return `<svg ${common}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`;
+    case "chart":
+      return `<svg ${common}><path d="M5 20V10M12 20V4M19 20v-7"/></svg>`;
+    case "sliders":
+      return `<svg ${common}><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>`;
+    default:
+      return "";
+  }
+}
+
+function rowHTML(n, preselected) {
   const projOpts =
     '<option value=":">Select...</option>' +
-    '<option value="Acme : Acme - Platform 2026">Acme : Acme - Platform 2026</option>' +
-    '<option value="Globex : Globex - Internal">Globex : Globex - Internal</option>';
+    '<option value="Acme : Acme - Platform 2026"' + (preselected === "acme" ? " selected" : "") + ">Acme : Acme - Platform 2026</option>" +
+    '<option value="Globex : Globex - Internal"' + (preselected === "globex" ? " selected" : "") + ">Globex : Globex - Internal</option>";
   const phaseOpts =
     '<option value=":">Select...</option>' +
-    '<option value="Platform Engineer">Platform Engineer</option>' +
-    '<option value="Internal activities">Internal activities</option>';
+    '<option value="Platform Engineer"' + (preselected === "acme" ? " selected" : "") + ">Platform Engineer</option>" +
+    '<option value="Internal activities"' + (preselected === "globex" ? " selected" : "") + ">Internal activities</option>";
   let cells = "";
   for (let col = 3; col <= 9; col++) {
+    cells += '<td><input id="ts_c' + col + "_r" + n + '" value=""></td>';
     cells +=
-      '<td class="daycell"><input id="ts_c' + col + "_r" + n + '" value="">' +
-      '<button type="button" class="notesbtn" id="ts_notes_c' + col + "_r" + n + '" title="Notes">✎</button></td>';
+      '<td class="notecell"><button type="button" class="notesbtn" id="ts_notes_c' + col + "_r" + n + '" title="Notes" aria-label="Notes">' +
+      ICONS.note +
+      "</button></td>";
   }
+  const empty = preselected ? "" : ' class="empty-row"';
   return (
-    "<tr>" +
+    "<tr" + empty + ">" +
+    '<td class="gutter">' + ICONS.pin + "</td>" +
+    '<td class="gutter"><i class="timesheetDeleteRowsLink"><span>' + ICONS.trash + "</span></i></td>" +
     '<td><select id="ts_c1_r' + n + '">' + projOpts + "</select></td>" +
+    '<td class="searchcell"><button type="button" class="searchbtn" title="Search projects">' + ICONS.search + "</button></td>" +
     '<td><select id="ts_c2_r' + n + '">' + phaseOpts + "</select></td>" +
     cells +
-    '<td class="delcell"><i class="timesheetDeleteRowsLink"><span>✕</span></i></td>' +
     "</tr>"
   );
 }
 
-const dayHeaders = week.days.map((d) => "<th>" + d.label + "</th>").join("");
+const dayHeaders = week.days
+  .map((d) => '<th class="dayh"><span class="dn">' + d.num + '</span><span class="dw">' + d.dow + "</span></th><th class=\"noth\"></th>")
+  .join("");
+const navItem = (icon, label, active) =>
+  '<div class="navitem' + (active ? " active" : "") + '">' + navIcon(icon) + "<span>" + label + "</span></div>";
+
 const mockHTML = [
   "<!doctype html><html><head><meta charset=\"utf-8\"><title>Timesheets - Open</title><style>",
-  "body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f1f5f9;color:#1e293b}",
-  ".topbar{background:#0f172a;color:#fff;display:flex;align-items:center;gap:16px;padding:10px 18px}",
-  ".topbar .brand{display:flex;align-items:center;gap:9px;font-weight:700}",
-  ".topbar nav{display:flex;gap:16px;font-size:13px;opacity:.92}",
-  ".topbar nav .on{border-bottom:3px solid #2dd4bf;padding-bottom:2px;font-weight:700}",
-  ".avatar{margin-left:auto;width:32px;height:32px;border-radius:50%;background:#0f766e;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}",
-  ".tabs{display:flex;gap:22px;padding:14px 22px 0;font-size:14px;color:#475569}",
-  ".tabs .active{color:#0f172a;font-weight:700;border-bottom:3px solid #0f766e;padding-bottom:6px}",
-  ".wrap{padding:14px 22px 22px}",
-  "h1{font-size:19px;margin:4px 0 12px;display:flex;align-items:center;gap:10px}",
-  ".openpill{background:#dcfce7;color:#15803d;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}",
-  "table{border-collapse:collapse;background:#fff;width:100%;font-size:13px;box-shadow:0 1px 3px rgba(15,23,42,.12)}",
-  "th{background:#334155;color:#fff;text-align:left;padding:9px;border:1px solid #475569;font-size:12px}",
-  "td{border:1px solid #cbd5e1;padding:6px;vertical-align:middle}",
-  "select,input{width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;font:inherit;background:#fff}",
-  ".daycell{position:relative}",
-  ".daycell input{padding-right:30px}",
-  ".notesbtn{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:1px solid #cbd5e1;background:#f8fafc;border-radius:6px;width:24px;height:24px;cursor:pointer;color:#475569;font-size:12px;line-height:1}",
-  ".delcell{text-align:center}",
-  ".timesheetDeleteRowsLink{cursor:pointer;color:#94a3b8;font-style:normal}",
-  ".dialog{position:fixed;left:50%;top:120px;transform:translateX(-50%);width:440px;background:#fff;border:1px solid #94a3b8;border-radius:12px;box-shadow:0 18px 50px rgba(15,23,42,.35);padding:16px;display:none;z-index:50}",
+  "*{box-sizing:border-box}",
+  "body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f1f5f9;color:#1e293b;font-size:13px}",
+  ".layout{display:flex;min-height:100vh}",
+  ".sidebar{width:108px;flex:none;background:linear-gradient(180deg,#2e8291,#1d5f6b);color:#e6f4f6;display:flex;flex-direction:column;padding:14px 0}",
+  ".navitem{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px;font-size:11.5px;text-align:center}",
+  ".navitem.active{background:rgba(255,255,255,.16)}",
+  ".mainwrap{flex:1;min-width:0}",
+  ".topbar{background:#fff;border-bottom:1px solid #dbe3ea;display:flex;align-items:center;gap:14px;padding:8px 16px}",
+  ".brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;color:#16324f;white-space:nowrap}",
+  ".brand .sub{display:block;font-size:10px;font-weight:600;color:#5b7a99;letter-spacing:.02em}",
+  ".back{color:#64748b;font-size:17px}",
+  ".ttitle{font-size:13.5px;color:#334155;white-space:nowrap}",
+  ".ttitle b{color:#0f172a}",
+  ".topnav{display:flex;gap:20px;font-size:13px;color:#475569}",
+  ".topnav .on{color:#0f172a;font-weight:700;border-bottom:3px solid #0f172a;padding-bottom:7px}",
+  ".topright{margin-left:auto;display:flex;align-items:center;gap:12px}",
+  ".avatar{width:34px;height:34px;border-radius:7px;background:#14532d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}",
+  ".searchsq{width:36px;height:36px;background:#7a2e3f;border-radius:4px;display:flex;align-items:center;justify-content:center}",
+  ".content{padding:14px 22px 18px}",
+  ".actionrow{display:flex;justify-content:flex-end;gap:8px;align-items:center}",
+  ".btnsave{background:#f7b500;color:#3a2a00;border:0;border-radius:4px;padding:7px 16px;font-weight:800;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.2)}",
+  ".btnsave2{background:#26363f;color:#fff;border:0;border-radius:4px;padding:7px 16px;font-weight:700;font-size:13px}",
+  ".range{font-weight:700;font-size:13.5px;margin:6px 2px 10px;text-align:right;color:#1e293b}",
+  "table{border-collapse:separate;border-spacing:4px 0;background:transparent;width:100%}",
+  "th{background:#3b4a5f;color:#fff;text-align:left;padding:10px 12px;font-size:13px}",
+  "th.dayh{background:#e9edf1;color:#334155;text-align:left;padding:10px 8px;white-space:nowrap}",
+  "th.dayh .dn{font-size:15px;font-weight:800}",
+  "th.dayh .dw{font-size:11px;color:#64748b;margin-left:5px}",
+  "th.noth{background:#fff}",
+  "td{padding:5px 4px;vertical-align:middle}",
+  "td.gutter{text-align:center;color:#8a97a5}",
+  "td.searchcell{text-align:center}",
+  ".searchbtn{border:0;background:transparent;cursor:pointer;padding:4px;line-height:0}",
+  "td.notecell{text-align:center;width:34px}",
+  ".notesbtn{border:0;background:transparent;cursor:pointer;padding:3px;line-height:0}",
+  "select,input{width:100%;height:31px;padding:4px 8px;border:1px solid #aeb9c4;border-radius:3px;font:inherit;font-size:13px;background:#fff;color:#1e293b}",
+  "tr.empty-row select,tr.empty-row input{background:#e2efef}",
+  "tr.total-row td{background:#edf0f2;border-top:2px solid #d3dbe2;font-weight:700;padding:9px 12px}",
+  ".timesheetDeleteRowsLink{cursor:pointer;line-height:0;display:inline-block}",
+  ".lastupdate{color:#64748b;font-size:11.5px;margin:12px 2px 0}",
+  ".dialog{position:fixed;left:50%;top:110px;transform:translateX(-50%);width:440px;background:#fff;border:1px solid #94a3b8;border-radius:12px;box-shadow:0 18px 50px rgba(15,23,42,.35);padding:16px;display:none;z-index:50}",
   ".dialog label{display:block;font-size:12px;font-weight:700;color:#475569;margin:8px 0 4px}",
   ".dialog textarea{width:100%;height:70px;border:1px solid #94a3b8;border-radius:6px;padding:7px;font:inherit}",
   ".dialogOkButton{margin-top:12px;background:#0f766e;color:#fff;border:0;border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer}",
-  ".tooltip{position:fixed;top:90px;right:30px;background:#0f172a;border-radius:8px;padding:6px 10px;z-index:60}",
+  ".tooltip{position:fixed;top:200px;right:120px;background:#0f172a;border-radius:8px;padding:6px 10px;z-index:60}",
   ".tooltip a{color:#fff;text-decoration:none;font-size:13px}",
   "</style></head><body>",
-  '<div class="topbar"><span class="brand"><svg width="26" height="26" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#2563eb"/><circle cx="55" cy="48" r="27" fill="none" stroke="#fff" stroke-width="8"/><path d="M55 34v14l10 6" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 30h14M14 48h10M14 66h14" stroke="#bfdbfe" stroke-width="7" stroke-linecap="round"/></svg>Acme Enterprise</span>',
-  "<nav><span>Home</span><span class=\"on\">Timesheets</span><span>Reports</span><span>Admin</span></nav>",
-  '<span class="avatar">DU</span></div>',
-  '<div class="tabs"><span class="active">Open</span><span>Submitted</span><span>To Approve</span><span>Approved</span><span>Rejected</span><span>Archived</span><span>All</span></div>',
-  '<div class="wrap">',
-  "<h1>" + week.periodText + '<span class="openpill">Open</span></h1>',
-  '<table><colgroup><col style="width:21%"><col style="width:16%">' +
-  week.days.map(() => '<col style="width:8.2%">').join("") +
-  '<col style="width:3.6%"></colgroup><thead><tr><th>Project</th><th>Phase</th>' + dayHeaders + "<th></th></tr></thead><tbody>",
-  rowHTML(1) + rowHTML(2) + rowHTML(3),
+  '<div class="layout">',
+  '<aside class="sidebar">' +
+    navItem("plus", "Create") +
+    navItem("check", "To-do") +
+    navItem("home", "Home") +
+    navItem("clock", "Timesheets", true) +
+    navItem("chart", "Reports") +
+    navItem("sliders", "Administration") +
+    "</aside>",
+  '<div class="mainwrap">',
+  '<div class="topbar">' +
+    '<span class="brand">' + ICONS.logo + '<span>Acme<span class="sub">Enterprise</span></span></span>' +
+    '<span class="back">←</span>' +
+    '<span class="ttitle"><b>Timesheet:</b> ' + week.periodText + "</span>" +
+    '<span class="topnav"><span class="on">Edit</span><span>Report</span><span>Properties</span><span>Submit/Approve</span></span>' +
+    '<span class="topright">' + ICONS.bulb + '<span class="avatar">DU</span>' +
+    '<span class="searchsq"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span></span>' +
+    "</div>",
+  '<div class="content" id="main-content">',
+  '<div class="actionrow"><span class="btnsave">Save &amp; Submit</span><span class="btnsave2">Save</span></div>',
+  '<div class="range">' + week.rangeLabel + "</div>",
+  '<table><colgroup><col style="width:26px"><col style="width:26px"><col style="width:24%"><col style="width:30px"><col style="width:19%">' +
+    week.days.map(() => '<col style="width:5%"><col style="width:2.4%">').join("") +
+    '</colgroup><thead><tr><th></th><th></th><th>Client : Project</th><th></th><th>Phase</th>' + dayHeaders + "</tr></thead><tbody>",
+  rowHTML(1, "acme") + rowHTML(2, "globex") + rowHTML(3, null),
+  '<tr class="total-row"><td colspan="5">Total</td><td colspan="14"></td></tr>',
   "</tbody></table>",
+  '<div class="lastupdate">' + week.lastUpdate + "</div>",
+  "</div>",
+  "</div>",
   "</div>",
   '<div id="fixture-dialog" class="dialog" role="dialog">',
   "<label>JIRA ID</label><input id=\"tm_jira_id\" type=\"text\">",
@@ -212,7 +300,7 @@ try {
   context = await chromium.launchPersistentContext(profileDir, {
     executablePath: resolveBrowserExecutable(),
     headless: true,
-    viewport: { width: 1440, height: 900 },
+    viewport: { width: 1600, height: 480 },
     args: [
       "--no-first-run",
       "--disable-extensions-except=" + EXT_DIR,
@@ -236,9 +324,7 @@ try {
   if (!readResp.ok || !readResp.data?.found) {
     throw new Error("bridge read failed on fixture grid: " + JSON.stringify(readResp.error ?? readResp.data).slice(0, 300));
   }
-  await page.locator('table:has(select[id^="ts_c1_r"])').first().screenshot({
-    path: path.join(IMAGES_DIR, "grid-before.png"),
-  });
+  await page.locator("#main-content").screenshot({ path: path.join(IMAGES_DIR, "grid-before.png") });
   console.log("grid-before saved");
 
   const fillResp = await daemonRequest("fill", {
@@ -257,7 +343,20 @@ try {
     throw new Error("fill failed: " + JSON.stringify(fillResp.error ?? fillResp.data).slice(0, 300));
   }
   await page.waitForTimeout(700);
-  await page.screenshot({ path: path.join(IMAGES_DIR, "grid-filled.png") });
+  const clip = await page.evaluate(() => {
+    const banner = document.getElementById("ai-timesheet-banner");
+    const main = document.getElementById("main-content");
+    const b = banner ? banner.getBoundingClientRect() : null;
+    const m = main ? main.getBoundingClientRect() : null;
+    const bottom = Math.max(b ? b.bottom : 0, m ? m.bottom : 0) + 16;
+    return {
+      x: 0,
+      y: 0,
+      width: window.innerWidth,
+      height: Math.min(Math.ceil(bottom), window.innerHeight),
+    };
+  });
+  await page.screenshot({ path: path.join(IMAGES_DIR, "grid-filled.png"), clip });
   console.log("grid-filled saved");
 
   const notesTarget = await page.evaluate(() => {
