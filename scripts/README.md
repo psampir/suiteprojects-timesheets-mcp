@@ -12,7 +12,7 @@ npm install
 node extension-smoke.mjs
 ```
 
-Override the browser executable with `SUITEPROJECTS_EDGE=/path/to/browser`.
+Override the browser executable with `SUITEPROJECTS_BROWSER=/path/to/browser` (see `browser.mjs` resolution order).
 It verifies popup connection, `read`, `projects`, `phases`, and a full
 `fill` cycle (row clearing via the delete flow, cell + JIRA ID/notes dialog,
 unsaved banner, read-back verification).
@@ -27,10 +27,11 @@ not part of the shipped binary.
 cd scripts
 npm install
 SUITEPROJECTS_BASE_URL=https://your-tenant.app.netsuitesuiteprojectspro.com \
-  npx tsx lab-inspect.ts
+  node lab-inspect.mjs
 ```
 
-`SUITEPROJECTS_BASE_URL` is required. `SUITEPROJECTS_EDGE` overrides the
-browser executable path (default: Microsoft Edge on macOS). The scripts use
+`SUITEPROJECTS_BASE_URL` is required. The browser executable is resolved by
+`browser.mjs` (`SUITEPROJECTS_BROWSER`/`SUITEPROJECTS_EDGE` env, PATH lookup,
+then standard per-OS install locations). The scripts use
 a separate Playwright profile under `~/.suiteprojects-mcp/edge-profile` and
 never touch your normal browser profile.

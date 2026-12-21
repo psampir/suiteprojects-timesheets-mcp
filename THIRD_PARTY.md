@@ -22,8 +22,7 @@ delimited); everything else uses only the Go standard library.
 
 | Package | License | Purpose |
 |---|---|---|
-| `playwright-core` | Apache-2.0 | Selector lab scripts only (`scripts/`, not shipped) |
-| `tsx` | MIT | Running the lab scripts |
+| `playwright-core` | Apache-2.0 | Selector lab scripts and extension smoke test only (`scripts/`, not shipped) |
 
 Exact versions are recorded in `go.mod` / `go.sum` (runtime) and
 `scripts/package-lock.json` if generated (lab scripts).

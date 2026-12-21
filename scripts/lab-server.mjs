@@ -3,9 +3,10 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { URL } from "node:url";
-import { chromium, type BrowserContext, type Page } from "playwright-core";
+import { chromium } from "playwright-core";
+import { resolveBrowserExecutable } from "./browser.mjs";
 
-const EDGE = process.env.SUITEPROJECTS_EDGE ?? "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge";
+const BROWSER = resolveBrowserExecutable();
 const PROFILE = path.join(os.homedir(), ".suiteprojects-mcp/edge-profile");
 const BASE = process.env.SUITEPROJECTS_BASE_URL;
 if (!BASE) throw new Error("Set SUITEPROJECTS_BASE_URL to your SuiteProjects Pro origin, e.g. https://your-tenant.app.netsuitesuiteprojectspro.com");
@@ -15,11 +16,11 @@ const PORT = Number(process.env.SUITEPROJECTS_LAB_PORT ?? 37423);
 
 fs.mkdirSync(OUT, { recursive: true });
 
-function sleep(ms: number): Promise<void> {
+function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function isLoggedIn(page: Page): Promise<boolean> {
+async function isLoggedIn(page) {
   if (/login_sso|auth\.netsuitesuiteprojectspro/i.test(page.url())) return false;
   if (/dashboard\.pl/i.test(page.url())) return true;
   if ((await page.locator('input[type="password"]').count().catch(() => 0)) > 0) return false;
@@ -27,7 +28,7 @@ async function isLoggedIn(page: Page): Promise<boolean> {
   return false;
 }
 
-async function waitForLogin(context: BrowserContext, timeoutMs = 30 * 60 * 1000): Promise<Page> {
+async function waitForLogin(context, timeoutMs = 30 * 60 * 1000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     for (const page of context.pages()) {
@@ -42,7 +43,7 @@ async function waitForLogin(context: BrowserContext, timeoutMs = 30 * 60 * 1000)
   throw new Error("Timed out waiting for login.");
 }
 
-async function openTimesheet(page: Page): Promise<Page> {
+async function openTimesheet(page) {
   let target = page;
   const grid = () => target.locator('select[id^="ts_c1_r"]');
   if ((await grid().count()) > 0) return target;
@@ -82,16 +83,16 @@ async function openTimesheet(page: Page): Promise<Page> {
   return target;
 }
 
-async function selectRow(page: Page, row: number) {
+async function selectRow(page, row) {
   const select = page.locator(`#ts_c1_r${row}`);
   const project = await select.evaluate((element) => {
-    const el = element as HTMLSelectElement;
+    const el = element;
     return el.options[el.selectedIndex]?.text?.trim() ?? "";
   });
   const phaseSelect = page.locator(`#ts_c2_r${row}`);
   const phase = (await phaseSelect.count()) > 0
     ? await phaseSelect.evaluate((element) => {
-        const el = element as HTMLSelectElement;
+        const el = element;
         return el.options[el.selectedIndex]?.text?.trim() ?? "";
       })
     : "";
@@ -103,7 +104,7 @@ async function selectRow(page: Page, row: number) {
   return { row, project, phase, hours };
 }
 
-async function listRows(page: Page) {
+async function listRows(page) {
   const rows = page.locator('select[id^="ts_c1_r"]');
   const count = await rows.count();
   const result = [];
@@ -116,7 +117,7 @@ async function listRows(page: Page) {
   return result;
 }
 
-async function findTarget(page: Page, preferredRow?: number) {
+async function findTarget(page, preferredRow) {
   if (preferredRow) {
     const info = await selectRow(page, preferredRow);
     if (info.project && info.hours === 0) return info;
@@ -125,22 +126,22 @@ async function findTarget(page: Page, preferredRow?: number) {
   return rows.find((row) => row.project && row.hours === 0) ?? null;
 }
 
-async function inspectDeleteEvents(page: Page, row: number) {
+async function inspectDeleteEvents(page, row) {
   return page.evaluate((rowNumber) => {
-    const jq = (window as unknown as { jQuery?: any; $?: any }).jQuery ?? (window as unknown as { $?: any }).$;
+    const jq = window.jQuery ?? window.$;
     if (!jq?._data) return { jquery: false };
-    const select = document.getElementById(`ts_c1_r${rowNumber}`) as HTMLElement | null;
+    const select = document.getElementById(`ts_c1_r${rowNumber}`);
     const container = select?.closest("tr") ?? null;
-    const anchor = container?.querySelector('a[aria-label="Delete row"]') as HTMLElement | null;
-    const icon = anchor?.querySelector("i.timesheetDeleteRowsLink") as HTMLElement | null;
-    const span = icon?.querySelector("span.binSmall") as HTMLElement | null;
-    const read = (element: Element | null) => {
+    const anchor = container?.querySelector('a[aria-label="Delete row"]');
+    const icon = anchor?.querySelector("i.timesheetDeleteRowsLink");
+    const span = icon?.querySelector("span.binSmall");
+    const read = (element) => {
       if (!element) return null;
       const data = jq._data(element, "events");
       if (!data) return null;
-      const result: Record<string, unknown> = {};
+      const result = {};
       for (const [type, handlers] of Object.entries(data)) {
-        result[type] = (handlers as Array<{ selector?: string; handler?: (...args: unknown[]) => unknown }>).map((handler) => ({
+        result[type] = handlers.map((handler) => ({
           selector: handler.selector ?? null,
           handler: String(handler.handler ?? "").slice(0, 1200),
         }));
@@ -159,11 +160,11 @@ async function inspectDeleteEvents(page: Page, row: number) {
   }, row);
 }
 
-async function checkDelete(page: Page, label: string) {
+async function checkDelete(page, label) {
   await page.waitForTimeout(700);
   const texts = page.getByText("DELETE", { exact: true });
   const count = await texts.count();
-  const visible: string[] = [];
+  const visible = [];
   let clicked = false;
   for (let i = 0; i < count; i++) {
     const element = texts.nth(i);
@@ -180,14 +181,14 @@ async function checkDelete(page: Page, label: string) {
   return { count, visible, clicked, screenshot };
 }
 
-let page: Page;
-let context: BrowserContext;
+let page;
+let context;
 let ready = false;
-let readyError: string | null = null;
+let readyError = null;
 
 async function init() {
   context = await chromium.launchPersistentContext(PROFILE, {
-    executablePath: EDGE,
+    executablePath: BROWSER,
     headless: false,
     viewport: { width: 1440, height: 1000 },
     args: ["--no-first-run", "--no-default-browser-check"],
@@ -208,14 +209,14 @@ async function init() {
   console.log("Lab server: http://127.0.0.1:" + PORT);
 }
 
-function send(res: http.ServerResponse, status: number, data: unknown) {
+function send(res, status, data) {
   const body = JSON.stringify(data, null, 2);
   res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
   res.end(body);
 }
 
-async function body(req: http.IncomingMessage): Promise<any> {
-  const chunks: Buffer[] = [];
+async function body(req) {
+  const chunks = [];
   for await (const chunk of req) chunks.push(Buffer.from(chunk));
   if (!chunks.length) return {};
   try {
@@ -260,8 +261,8 @@ const server = http.createServer(async (req, res) => {
       const anchor = container.locator('a[aria-label="Delete row"]').first();
       const icon = container.locator("i.timesheetDeleteRowsLink").first();
       const span = container.locator("span.binSmall").first();
-      const attempts: Record<string, unknown> = {};
-      const run = async (label: string, action: () => Promise<void>) => {
+      const attempts = {};
+      const run = async (label, action) => {
         try {
           await action();
           const result = await checkDelete(page, label);

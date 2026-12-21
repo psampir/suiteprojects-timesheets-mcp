@@ -9,13 +9,14 @@
 //   make build
 //   cd scripts && npm install
 //   node extension-smoke.mjs
-// Override the browser with SUITEPROJECTS_EDGE=/path/to/browser.
+// Override the browser with SUITEPROJECTS_BROWSER=/path/to/browser.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { resolveBrowserExecutable } from "./browser.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = path.join(ROOT, "suiteprojects-timesheets");
@@ -26,15 +27,7 @@ if (!fs.existsSync(BIN)) {
 let EXT_DIR = path.join(ROOT, "internal/extension"); // replaced by the setup-extracted copy below
 const BRIDGE_PORT = 37431;
 const DAEMON_PORT = 37432;
-const EDGE_CANDIDATES = [
-  process.env.SUITEPROJECTS_EDGE,
-  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/microsoft-edge",
-].filter(Boolean);
-const EDGE = EDGE_CANDIDATES.find((p) => fs.existsSync(p)) ?? EDGE_CANDIDATES[0];
+const EDGE = resolveBrowserExecutable();
 const SITE = "https://acme.app.netsuitesuiteprojectspro.com";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ext-test-"));

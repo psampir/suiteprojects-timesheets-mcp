@@ -246,10 +246,11 @@ internal/app/
 internal/extension/ # Manifest V3 Chromium extension (JS): background, content, popup, icons —
                     # embedded into the binary (embed.go), extracted by `setup`
 assets/             # logo.svg and the small-size mark
-scripts/lab-*.ts    # Playwright reverse-engineering helpers (dev only, own package.json)
+scripts/lab-*.mjs   # Playwright reverse-engineering helpers (dev only, own package.json)
+scripts/extension-smoke.mjs # offline extension smoke test (dev only)
 ```
 
-`scripts/lab-*.ts` are not needed to use the MCP; they drive a separate Playwright browser profile (set `SUITEPROJECTS_BASE_URL`) to inspect the site while developing selectors. They are excluded from the normal workflow.
+`scripts/lab-*.mjs` are not needed to use the MCP; they drive a separate Playwright browser profile (set `SUITEPROJECTS_BASE_URL`) to inspect the site while developing selectors. They are excluded from the normal workflow.
 
 ## Troubleshooting
 

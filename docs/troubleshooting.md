@@ -151,7 +151,7 @@ If the requested week is still `Open` (not submitted yet), `timesheet_read` and
 
 ## The site changed
 
-Selectors live in `internal/extension/content.js`. The `scripts/lab-*.ts` helpers use a
+Selectors live in `internal/extension/content.js`. The `scripts/lab-*.mjs` helpers use a
 separate Playwright Edge profile to inspect the page and iterate on selectors.
 They are development tools, not part of the MCP runtime. If the grid markup
 changed, update the selectors and bump the extension version.
