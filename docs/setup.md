@@ -75,9 +75,13 @@ Token: <random token>
 WebSocket URL: ws://127.0.0.1:37421/?token=<random token>
 ```
 
-Open the extension popup. It should show the port and token; if the token field
-is empty, paste it. Click **Save & Connect**. The status should change to
-`connected` and the popup should show the timesheet tab.
+Open the extension popup. Port and token are provisioned by `setup` (it writes
+`provision.json` into the extracted extension folder) and adopted
+automatically, so the popup should connect on its own — paste them by hand
+only as a fallback (a manually saved token always wins). The status should
+change to `connected` and the popup should show the timesheet tab. Note the
+daemon is on-demand: if nothing has called the bridge yet, connect after the
+first bridge tool call (e.g. `timesheet_status`).
 
 From an MCP client, call `timesheet_bridge_status`; it returns the same port,
 token, extension version, and tab.

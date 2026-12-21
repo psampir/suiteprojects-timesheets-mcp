@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-21
+
+### Added
+
+- **Automatic extension provisioning.** `setup` writes `provision.json`
+  (bridge port + token, mode `0600`) into the extracted extension folder;
+  the extension adopts it at startup when its storage has no token yet, so
+  first-time setup needs no manual port/token pasting. Manual entry remains
+  as a fallback and always wins over provisioning.
+
+### Changed
+
+- **On-demand bridge daemon.** The MCP server no longer spawns the daemon at
+  startup: it starts lazily at the first bridge tool call and exits after an
+  idle timeout (`SUITEPROJECTS_DAEMON_IDLE_MINUTES`, default 10, `0` disables).
+  `timesheet_bridge_status` reports "not running yet" without spawning it.
+  The foreground `bridge` CLI command is unchanged.
+
 ## [0.1.0] - 2026-12-21
 
 Initial public release: a single static Go binary (macOS/Linux/Windows,

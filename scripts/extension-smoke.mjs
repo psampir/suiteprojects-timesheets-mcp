@@ -10,7 +10,7 @@
 //   cd scripts && npm install
 //   node extension-smoke.mjs
 // Override the browser with SUITEPROJECTS_EDGE=/path/to/browser.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -23,7 +23,7 @@ if (!fs.existsSync(BIN)) {
   console.error(`Binary not found at ${BIN}. Run "make build" in the repository root first.`);
   process.exit(2);
 }
-const EXT_DIR = path.join(ROOT, "internal/extension");
+let EXT_DIR = path.join(ROOT, "internal/extension"); // replaced by the setup-extracted copy below
 const BRIDGE_PORT = 37431;
 const DAEMON_PORT = 37432;
 const EDGE_CANDIDATES = [
@@ -35,7 +35,7 @@ const EDGE_CANDIDATES = [
   "/usr/bin/microsoft-edge",
 ].filter(Boolean);
 const EDGE = EDGE_CANDIDATES.find((p) => fs.existsSync(p)) ?? EDGE_CANDIDATES[0];
-const SITE = "https://cognifide.app.netsuitesuiteprojectspro.com";
+const SITE = "https://acme.app.netsuitesuiteprojectspro.com";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ext-test-"));
 const dataDir = path.join(tmp, "data");
@@ -138,6 +138,15 @@ async function waitFor(fn, timeoutMs, label) {
 }
 
 try {
+  const setupRes = spawnSync(BIN, ["setup", "--source", "none"], { env, encoding: "utf8" });
+  EXT_DIR = path.join(dataDir, "extension");
+  check(
+    "setup extracts extension + provision.json",
+    setupRes.status === 0 &&
+      fs.existsSync(path.join(EXT_DIR, "provision.json")) &&
+      fs.existsSync(path.join(EXT_DIR, "manifest.json")),
+    (setupRes.stderr || "").slice(0, 200),
+  );
   daemon = spawn(BIN, ["__bridge-daemon"], { env, stdio: ["ignore", "pipe", "pipe"] });
   daemon.stderr.on("data", (d) => process.stderr.write("[daemon] " + d));
   const token = await waitFor(() => {
@@ -184,14 +193,25 @@ try {
   const popup = await context.newPage();
   await popup.goto("chrome-extension://" + extId + "/popup.html");
   await popup.waitForSelector("#save");
-  await popup.fill("#port", String(BRIDGE_PORT));
-  await popup.fill("#token", token);
-  await popup.click("#save");
-  const connected = await waitFor(async () => {
-    const s = await daemonStatus();
-    return s.connected ? s : null;
-  }, 15000, "extension connect");
-  check("extension connects to bridge daemon", connected.connected === true);
+  // No manual port/token entry: setup provisioned them into the extracted
+  // extension folder and the background adopts them at startup.
+  let autoToken = null;
+  try {
+    autoToken = await waitFor(async () => {
+      const v = await popup.inputValue("#token").catch(() => "");
+      return v === token ? v : null;
+    }, 10000, "auto-provisioned token in popup");
+  } catch {}
+  check("popup token auto-provisioned by setup", autoToken === token);
+  let connected = null;
+  try {
+    connected = await waitFor(async () => {
+      const s = await daemonStatus();
+      return s.connected ? s : null;
+    }, 15000, "extension connect");
+  } catch {}
+  check("extension connects to bridge daemon (auto-provisioned)", connected?.connected === true);
+  await popup.click("#save").catch(() => {});
   await popup.close();
 
   const page = await context.newPage();

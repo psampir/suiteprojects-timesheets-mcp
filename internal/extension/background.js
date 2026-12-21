@@ -45,11 +45,32 @@ function setStatus(next, error = null) {
   chrome.runtime.sendMessage({ type: "bridgeStatusChanged" }).catch(() => {});
 }
 
+async function fetchProvisionedConfig() {
+  // `setup` drops provision.json (port + token) into the extracted extension
+  // folder it asks the user to load. Adopt it only when storage has no token,
+  // so a manually entered token always wins.
+  try {
+    const response = await fetch(chrome.runtime.getURL("provision.json"));
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
 async function loadConfig() {
   const stored = await chrome.storage.local.get(["bridgePort", "bridgeToken", "siteOrigins"]);
   config.port = Number(stored.bridgePort || DEFAULT_PORT);
   config.token = String(stored.bridgeToken || "");
   config.siteOrigins = [...new Set((Array.isArray(stored.siteOrigins) ? stored.siteOrigins : []).map(sanitizeOrigin).filter(Boolean))];
+  if (!config.token) {
+    const provisioned = await fetchProvisionedConfig();
+    if (provisioned?.token) {
+      config.token = String(provisioned.token);
+      if (provisioned.port) config.port = Number(provisioned.port) || DEFAULT_PORT;
+      await chrome.storage.local.set({ bridgePort: config.port, bridgeToken: config.token });
+    }
+  }
 }
 
 function scheduleReconnect() {

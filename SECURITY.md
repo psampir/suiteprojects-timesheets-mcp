@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The current `0.1.x` line is supported. This is an unofficial community tool,
+The current `0.2.x` line is supported. This is an unofficial community tool,
 not a supported Oracle or NetSuite integration.
 
 ## Reporting a vulnerability

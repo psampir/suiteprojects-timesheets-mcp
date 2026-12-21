@@ -76,11 +76,10 @@ suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extr
 
 ## Set up the browser extension
 
-1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`) — or the `extension/` folder from this repository / the release zip.
+1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`) — or the `internal/extension/` folder from this repository / the release zip.
 2. Open the SuiteProjects Pro weekly timesheet in that browser. Keep this tab open while filling; the daemon's 15 s WebSocket heartbeat keeps the extension service worker connected even when the popup is closed.
-3. Start the MCP server or run the CLI `bridge` command; it prints the port and token.
-4. Click the extension icon, paste the token if the field is empty, and click **Save & Connect**.
-5. Run `timesheet_bridge_status` to confirm the bridge sees the tab.
+3. Click the extension icon: port and token are provisioned by `setup` (written into the extracted folder) and adopted automatically — the popup should connect on its own. (Manual entry remains as a fallback; a manually saved token always wins.)
+4. Run `timesheet_bridge_status` to confirm the bridge sees the tab. The daemon starts on the first bridge tool call, so connect after calling e.g. `timesheet_status` once if the popup still shows disconnected.
 
 Standard `*.netsuitesuiteprojectspro.com` tenants work automatically. For any other tenant host, paste your timesheet URL into the popup's site field and allow access — no code edits.
 
@@ -269,7 +268,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.1.0. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.2.0. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 

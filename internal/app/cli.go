@@ -742,6 +742,23 @@ func extractExtensionTo(config *AppConfig) string {
 	return dest
 }
 
+// writeProvisionFile drops port+token into the extracted extension folder so
+// the extension can adopt them at startup without any manual pasting (the
+// extension sandbox cannot read the token file itself). Written 0600 next to
+// the token file's home; the source tree never contains a provision file.
+func writeProvisionFile(extDir string, config *AppConfig) error {
+	provision := map[string]any{
+		"port":       bridgePort(),
+		"daemonPort": daemonPort(),
+		"token":      EnsureBridgeToken(config),
+	}
+	data, err := json.MarshalIndent(provision, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(extDir, "provision.json"), append(data, '\n'), 0o600)
+}
+
 func cmdSetup(f flags) error {
 	config, err := loadConfig(nil)
 	if err != nil {
@@ -828,6 +845,9 @@ func cmdSetup(f flags) error {
 		return err
 	}
 	extDir := extractExtensionTo(saved)
+	if err := writeProvisionFile(extDir, saved); err != nil {
+		return err
+	}
 	snippet := map[string]any{
 		"mcpServers": map[string]any{
 			"suiteprojects-timesheets": map[string]any{
@@ -854,7 +874,7 @@ func cmdSetup(f flags) error {
 	fmt.Println()
 	fmt.Println("Next steps:")
 	fmt.Printf("1. Load the browser extension unpacked from: %s\n", extDir)
-	fmt.Println("   In the extension popup, paste your timesheet site URL if your tenant is not a standard *.netsuitesuiteprojectspro.com host, then Save & Connect with the bridge port/token.")
+	fmt.Println("   In the extension popup, Port and token are already provisioned in that folder — open the popup and it should connect by itself. Paste your timesheet site URL there only if your tenant is not a standard *.netsuitesuiteprojectspro.com host.")
 	fmt.Println("2. Add this MCP server to your client:")
 	snippetJSON, _ := json.MarshalIndent(snippet, "", "  ")
 	fmt.Println(string(snippetJSON))
@@ -1003,7 +1023,7 @@ Safety:
 Setup:
   1. Run "suiteprojects-timesheets setup" (writes config, extracts the extension, prints an MCP snippet).
   2. Load the extracted extension unpacked in your Chromium browser (edge://extensions or chrome://extensions).
-  3. Open the SuiteProjects Pro weekly timesheet, paste port/token in the popup, Save & Connect.
+  3. Open the SuiteProjects Pro weekly timesheet and the extension popup; port/token are provisioned by setup and it connects by itself (fill them manually only as a fallback).
   4. Verify with "suiteprojects-timesheets doctor".
 `
 
