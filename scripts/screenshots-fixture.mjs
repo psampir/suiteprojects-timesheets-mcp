@@ -93,17 +93,22 @@ function navIcon(kind) {
   }
 }
 
-function rowHTML(n, preselected, hoursByCol = {}) {
+function rowHTML(n, preselectedProject, preselectedPhase, hoursByCol = {}) {
   const projOpts =
     '<option value=":">Select...</option>' +
-    '<option value="Acme : Acme - Platform 2026"' + (preselected === "acme" ? " selected" : "") + ">Acme : Acme - Platform 2026</option>" +
-    '<option value="Globex : Globex - Internal"' + (preselected === "globex" ? " selected" : "") + ">Globex : Globex - Internal</option>" +
-    '<option value="Initech : Initech - Support 2026"' + (preselected === "initech" ? " selected" : "") + ">Initech : Initech - Support 2026</option>";
+    '<option value="Acme : Acme - Platform 2026"' + (preselectedProject === "acme" ? " selected" : "") + ">Acme : Acme - Platform 2026</option>" +
+    '<option value="Globex : Globex - Internal"' + (preselectedProject === "globex" ? " selected" : "") + ">Globex : Globex - Internal</option>" +
+    '<option value="Initech : Initech - Support 2026"' + (preselectedProject === "initech" ? " selected" : "") + ">Initech : Initech - Support 2026</option>" +
+    '<option value="Umbrella : Umbrella - Cloud 2026"' + (preselectedProject === "umbrella" ? " selected" : "") + ">Umbrella : Umbrella - Cloud 2026</option>" +
+    '<option value="Hooli : Hooli - Search 2026"' + (preselectedProject === "hooli" ? " selected" : "") + ">Hooli : Hooli - Search 2026</option>" +
+    '<option value="Stark : Stark - Industries 2026"' + (preselectedProject === "stark" ? " selected" : "") + ">Stark : Stark - Industries 2026</option>" +
+    '<option value="Wayne : Wayne - R&D 2026"' + (preselectedProject === "wayne" ? " selected" : "") + ">Wayne : Wayne - R&amp;D 2026</option>";
   const phaseOpts =
     '<option value=":">Select...</option>' +
-    '<option value="Platform Engineer"' + (preselected === "acme" ? " selected" : "") + ">Platform Engineer</option>" +
-    '<option value="Internal activities"' + (preselected === "globex" ? " selected" : "") + ">Internal activities</option>" +
-    '<option value="Support"' + (preselected === "initech" ? " selected" : "") + ">Support</option>";
+    '<option value="Platform Engineer"' + (preselectedPhase === "Platform Engineer" ? " selected" : "") + ">Platform Engineer</option>" +
+    '<option value="Internal activities"' + (preselectedPhase === "Internal activities" ? " selected" : "") + ">Internal activities</option>" +
+    '<option value="Support"' + (preselectedPhase === "Support" ? " selected" : "") + ">Support</option>" +
+    '<option value="Project management"' + (preselectedPhase === "Project management" ? " selected" : "") + ">Project management</option>";
   let cells = "";
   for (let col = 3; col <= 9; col++) {
     cells += '<td><input id="ts_c' + col + "_r" + n + '" value="' + (hoursByCol[col] ?? "") + '"></td>';
@@ -112,7 +117,7 @@ function rowHTML(n, preselected, hoursByCol = {}) {
       ICONS.note +
       "</button></td>";
   }
-  const empty = preselected ? "" : ' class="empty-row"';
+  const empty = preselectedProject ? "" : ' class="empty-row"';
   return (
     "<tr" + empty + ">" +
     '<td class="gutter">' + ICONS.pin + "</td>" +
@@ -204,18 +209,17 @@ const mockHTML = [
   '<table><colgroup><col style="width:26px"><col style="width:26px"><col style="width:24%"><col style="width:30px"><col style="width:19%">' +
     week.days.map(() => '<col style="width:5%"><col style="width:2.4%">').join("") +
     '</colgroup><thead><tr><th></th><th></th><th>Client : Project</th><th></th><th>Phase</th>' + dayHeaders + "</tr></thead><tbody>",
-  // Seven pre-populated rows (with a couple of existing hours, like a lived-in
-  // draft) plus empty template rows below — the fill recreates the seven
-  // preselected project/phase combos, so before/after framing matches.
+  // Exactly seven pre-populated rows and no template rows: the fixture's
+  // delete handler blanks rows in place (like the site returning them to the
+  // blank pool), so the fill reallocates the same seven row positions.
   [
-    rowHTML(1, "acme", { 6: 2 }),
-    rowHTML(2, "globex", { 7: 4 }),
-    rowHTML(3, "initech"),
-    rowHTML(4, "acme"),
-    rowHTML(5, "globex"),
-    rowHTML(6, "initech"),
-    rowHTML(7, "acme"),
-    ...Array.from({ length: 3 }, (_, i) => rowHTML(8 + i, null)),
+    rowHTML(1, "acme", "Platform Engineer", { 6: 2 }),
+    rowHTML(2, "globex", "Internal activities", { 7: 4 }),
+    rowHTML(3, "initech", "Support"),
+    rowHTML(4, "umbrella", "Project management"),
+    rowHTML(5, "hooli", "Platform Engineer"),
+    rowHTML(6, "stark", "Internal activities"),
+    rowHTML(7, "wayne", "Support"),
   ].join(""),
   '<tr class="total-row"><td colspan="5">Total</td><td colspan="14"></td></tr>',
   "</tbody></table>",
@@ -240,7 +244,7 @@ const mockHTML = [
   "    var tip = document.createElement('div'); tip.className = 'tooltip';",
   "    tip.innerHTML = '<a class=\"timesheetDeleteYes\" href=\"#\">Delete</a>';",
   "    document.body.appendChild(tip);",
-  "    tip.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); tr.style.display = 'none'; tip.remove(); });",
+  "    tip.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); tr.querySelectorAll('select').forEach(function (s) { s.selectedIndex = 0; }); tr.querySelectorAll('input').forEach(function (i) { i.value = ''; }); tr.classList.remove('empty-row'); tip.remove(); });",
   "    return;",
   "  }",
   "  var notes = e.target.closest('[id^=\"ts_notes_\"]');",
@@ -345,15 +349,19 @@ try {
   await page.screenshot({ path: path.join(IMAGES_DIR, "grid-before.png") });
   console.log("grid-before saved");
 
-  // Six demo entries in three project/phase groups (one row per group, like
-  // a real filled week): Acme Mon+Tue, Globex Wed+Fri, Initech Sun+Thu.
+  // Demo entries recreating the seven preselected rows above, one unique
+  // project per row. Groups are listed bottom-row-first because the
+  // extension allocates blank rows from the last one upwards.
   const demoEntries = [
-    { date: week.days[2].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 3, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
-    { date: week.days[3].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 2, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
+    { date: week.days[4].iso, clientProject: "Wayne : Wayne - R&D 2026", phase: "Support", hours: 2, jiraId: "WAY-DEMO-7", notes: "" },
+    { date: week.days[1].iso, clientProject: "Stark : Stark - Industries 2026", phase: "Internal activities", hours: 1, jiraId: "STA-DEMO-6", notes: "" },
+    { date: week.days[6].iso, clientProject: "Hooli : Hooli - Search 2026", phase: "Platform Engineer", hours: 2, jiraId: "HOO-DEMO-5", notes: "" },
+    { date: week.days[3].iso, clientProject: "Umbrella : Umbrella - Cloud 2026", phase: "Project management", hours: 1, jiraId: "UMB-DEMO-4", notes: "" },
+    { date: week.days[5].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 1, jiraId: "INI-DEMO-3", notes: "" },
     { date: week.days[4].iso, clientProject: "Globex : Globex - Internal", phase: "Internal activities", hours: 4, jiraId: "GLO-DEMO-2", notes: "" },
     { date: week.days[6].iso, clientProject: "Globex : Globex - Internal", phase: "Internal activities", hours: 2, jiraId: "GLO-DEMO-2", notes: "" },
-    { date: week.days[1].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 1, jiraId: "INI-DEMO-3", notes: "" },
-    { date: week.days[5].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 1, jiraId: "INI-DEMO-3", notes: "" },
+    { date: week.days[2].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 3, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
+    { date: week.days[3].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 2, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
   ];
   const fillResp = await daemonRequest("fill", {
     weekStart: week.startISO,
