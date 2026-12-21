@@ -69,6 +69,7 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M6 7h12l-1 13H7L6 7Zm-1.5-3h5l1 2h3l1-2h5v2h-16V4Z" fill="#8a97a5"/></svg>',
   search: '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#64748b" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/></svg>',
   note: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#9aa7b4"/></svg>',
+  noteOn: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#0f766e"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1H10c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3Zm-2 15h4v1.5H10V18Zm1 3h2v1h-2v-1Z" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#0f766e"/><g fill="#99f6e4"><path d="M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z"/><path d="M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z"/><path d="M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z"/></g><circle cx="59" cy="48" r="24" fill="none" stroke="#fff" stroke-width="8"/><path d="M59 35v13l9 5" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
@@ -213,8 +214,8 @@ const mockHTML = [
   // delete handler blanks rows in place (like the site returning them to the
   // blank pool), so the fill reallocates the same seven row positions.
   [
-    rowHTML(1, "acme", "Platform Engineer", { 6: 2 }),
-    rowHTML(2, "globex", "Internal activities", { 7: 4 }),
+    rowHTML(1, "acme", "Platform Engineer"),
+    rowHTML(2, "globex", "Internal activities"),
     rowHTML(3, "initech", "Support"),
     rowHTML(4, "umbrella", "Project management"),
     rowHTML(5, "hooli", "Platform Engineer"),
@@ -405,6 +406,16 @@ try {
     throw new Error("fill failed: " + JSON.stringify(fillResp.error ?? fillResp.data).slice(0, 300));
   }
   await page.waitForTimeout(700);
+  // Every demo entry carries a JIRA ID, so mark each filled cell's notes
+  // icon green, matching the real grid's has-note indicator.
+  await page.evaluate((noteOnIcon) => {
+    for (const input of document.querySelectorAll(".ai-timesheet-filled")) {
+      const match = /ts_c(\d+)_r(\d+)/.exec(input.id || "");
+      if (!match) continue;
+      const btn = document.getElementById(`ts_notes_c${match[1]}_r${match[2]}`);
+      if (btn) btn.innerHTML = noteOnIcon;
+    }
+  }, ICONS.noteOn);
   const clip = await page.evaluate(() => {
     const banner = document.getElementById("ai-timesheet-banner");
     const main = document.getElementById("main-content");
