@@ -93,18 +93,20 @@ function navIcon(kind) {
   }
 }
 
-function rowHTML(n, preselected) {
+function rowHTML(n, preselected, hoursByCol = {}) {
   const projOpts =
     '<option value=":">Select...</option>' +
     '<option value="Acme : Acme - Platform 2026"' + (preselected === "acme" ? " selected" : "") + ">Acme : Acme - Platform 2026</option>" +
-    '<option value="Globex : Globex - Internal"' + (preselected === "globex" ? " selected" : "") + ">Globex : Globex - Internal</option>";
+    '<option value="Globex : Globex - Internal"' + (preselected === "globex" ? " selected" : "") + ">Globex : Globex - Internal</option>" +
+    '<option value="Initech : Initech - Support 2026"' + (preselected === "initech" ? " selected" : "") + ">Initech : Initech - Support 2026</option>";
   const phaseOpts =
     '<option value=":">Select...</option>' +
     '<option value="Platform Engineer"' + (preselected === "acme" ? " selected" : "") + ">Platform Engineer</option>" +
-    '<option value="Internal activities"' + (preselected === "globex" ? " selected" : "") + ">Internal activities</option>";
+    '<option value="Internal activities"' + (preselected === "globex" ? " selected" : "") + ">Internal activities</option>" +
+    '<option value="Support"' + (preselected === "initech" ? " selected" : "") + ">Support</option>";
   let cells = "";
   for (let col = 3; col <= 9; col++) {
-    cells += '<td><input id="ts_c' + col + "_r" + n + '" value=""></td>';
+    cells += '<td><input id="ts_c' + col + "_r" + n + '" value="' + (hoursByCol[col] ?? "") + '"></td>';
     cells +=
       '<td class="notecell"><button type="button" class="notesbtn" id="ts_notes_c' + col + "_r" + n + '" title="Notes" aria-label="Notes">' +
       ICONS.note +
@@ -202,7 +204,19 @@ const mockHTML = [
   '<table><colgroup><col style="width:26px"><col style="width:26px"><col style="width:24%"><col style="width:30px"><col style="width:19%">' +
     week.days.map(() => '<col style="width:5%"><col style="width:2.4%">').join("") +
     '</colgroup><thead><tr><th></th><th></th><th>Client : Project</th><th></th><th>Phase</th>' + dayHeaders + "</tr></thead><tbody>",
-  rowHTML(1, "acme") + rowHTML(2, "globex") + rowHTML(3, null),
+  // Seven pre-populated rows (with a couple of existing hours, like a lived-in
+  // draft) plus empty template rows below — the fill recreates the seven
+  // preselected project/phase combos, so before/after framing matches.
+  [
+    rowHTML(1, "acme", { 6: 2 }),
+    rowHTML(2, "globex", { 7: 4 }),
+    rowHTML(3, "initech"),
+    rowHTML(4, "acme"),
+    rowHTML(5, "globex"),
+    rowHTML(6, "initech"),
+    rowHTML(7, "acme"),
+    ...Array.from({ length: 12 }, (_, i) => rowHTML(8 + i, null)),
+  ].join(""),
   '<tr class="total-row"><td colspan="5">Total</td><td colspan="14"></td></tr>',
   "</tbody></table>",
   '<div class="lastupdate">' + week.lastUpdate + "</div>",
@@ -300,7 +314,7 @@ try {
   context = await chromium.launchPersistentContext(profileDir, {
     executablePath: resolveBrowserExecutable(),
     headless: true,
-    viewport: { width: 1600, height: 480 },
+    viewport: { width: 1600, height: 1000 },
     args: [
       "--no-first-run",
       "--disable-extensions-except=" + EXT_DIR,
@@ -324,19 +338,23 @@ try {
   if (!readResp.ok || !readResp.data?.found) {
     throw new Error("bridge read failed on fixture grid: " + JSON.stringify(readResp.error ?? readResp.data).slice(0, 300));
   }
-  await page.locator("#main-content").screenshot({ path: path.join(IMAGES_DIR, "grid-before.png") });
+  await page.screenshot({ path: path.join(IMAGES_DIR, "grid-before.png") });
   console.log("grid-before saved");
 
+  // Seven demo entries in distinct project/phase combinations (so each lands
+  // on its own row, like seven preselected rows in the before shot).
+  const demoEntries = [
+    { date: week.days[2].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 3, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
+    { date: week.days[3].iso, clientProject: "Globex : Globex - Internal", phase: "Internal activities", hours: 2, jiraId: "GLO-DEMO-2", notes: "" },
+    { date: week.days[4].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 4, jiraId: "INI-DEMO-3", notes: "" },
+    { date: week.days[5].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Internal activities", hours: 1, jiraId: "ACME-DEMO-4", notes: "" },
+    { date: week.days[6].iso, clientProject: "Globex : Globex - Internal", phase: "Platform Engineer", hours: 2, jiraId: "GLO-DEMO-5", notes: "" },
+    { date: week.days[1].iso, clientProject: "Initech : Initech - Support 2026", phase: "Platform Engineer", hours: 1, jiraId: "INI-DEMO-6", notes: "" },
+    { date: week.days[3].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Support", hours: 2, jiraId: "ACME-DEMO-7", notes: "" },
+  ];
   const fillResp = await daemonRequest("fill", {
     weekStart: week.startISO,
-    entries: [{
-      date: week.mondayISO,
-      clientProject: "Acme : Acme - Platform 2026",
-      phase: "Platform Engineer",
-      hours: 3,
-      jiraId: "ACME-DEMO-1",
-      notes: "Demo entry — not saved",
-    }],
+    entries: demoEntries,
     overwrite: false,
   });
   if (!fillResp.ok) {
@@ -360,6 +378,14 @@ try {
   console.log("grid-filled saved");
 
   const notesTarget = await page.evaluate(() => {
+    // The Monday Acme cell (the entry carrying demo notes).
+    for (const input of document.querySelectorAll(".ai-timesheet-filled")) {
+      const match = /ts_c5_r(\d+)/.exec(input.id || "");
+      if (!match) continue;
+      const tr = input.closest("tr");
+      const project = tr?.querySelector('select[id^="ts_c1_r"]')?.selectedOptions?.[0]?.text || "";
+      if (project.includes("Acme")) return { col: "5", row: match[1] };
+    }
     const input = document.querySelector(".ai-timesheet-filled");
     if (!input) return null;
     const match = /ts_c(\d+)_r(\d+)/.exec(input.id || "");
@@ -368,7 +394,13 @@ try {
   if (!notesTarget) throw new Error("filled cell not found for dialog screenshot");
   await page.click(`#ts_notes_c${notesTarget.col}_r${notesTarget.row}`);
   await page.waitForTimeout(600);
-  await page.locator("#fixture-dialog").screenshot({ path: path.join(IMAGES_DIR, "grid-dialog.png") });
+  // The fixture dialog is a single shared dialog; populate it with the demo
+  // entry's values (the real dialog loads them per cell from the site).
+  await page.evaluate(() => {
+    document.getElementById("tm_jira_id").value = "ACME-DEMO-1";
+    document.getElementById("tm_notes").value = "Demo entry — not saved";
+  });
+  await page.screenshot({ path: path.join(IMAGES_DIR, "grid-dialog.png") });
   console.log("grid-dialog saved");
   console.log("DONE", IMAGES_DIR);
 } finally {
