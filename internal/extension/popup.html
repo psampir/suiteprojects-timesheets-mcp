@@ -12,8 +12,12 @@
       <img class="logo" src="icons/icon32.png" alt="">
       <div class="head-text">
         <h1>Timesheet Bridge</h1>
-        <div id="tab" class="tab">Loading…</div>
+        <div id="tabTitle" class="tab-title">Loading…</div>
+        <div id="tabHost" class="tab-host"></div>
+        <div id="tabError" class="tab-error"></div>
       </div>
+    </div>
+    <div class="status-row">
       <div id="status" class="status">Loading…</div>
     </div>
 
@@ -25,7 +29,7 @@
     </label>
     <div class="field-note">Provisioned by <code>setup</code> when available — manual entry is a fallback.</div>
     <label>Your timesheet site (only for non-standard tenants)
-      <input id="siteUrl" type="text" placeholder="Paste the timesheet URL, e.g. https://your-tenant.example.com" autocomplete="off" spellcheck="false">
+      <textarea id="siteUrl" rows="2" placeholder="Paste the timesheet URL, e.g. https://your-tenant.example.com" autocomplete="off" spellcheck="false"></textarea>
     </label>
     <div id="origins" class="allowed"></div>
 

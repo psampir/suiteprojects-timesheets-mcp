@@ -944,10 +944,15 @@ func cmdDoctor(f flags) error {
 	}
 	add("Week start", "pass", weekDetail)
 
-	client := NewBridgeDaemonClient(config)
-	status, err := client.Status()
-	if err != nil {
-		add("Browser extension", "warn", "Bridge daemon is not running yet. It starts automatically on the first bridge tool call (and exits after an idle timeout); load the extension and open your timesheet tab first.")
+	// Doctor is the post-setup verification step, so it starts the daemon
+	// (a no-op when one is already running) instead of reporting it missing
+	// until the first bridge tool call. The daemon still exits on idle.
+	client, serr := EnsureDaemon(config)
+	var status BridgeStatus
+	if serr != nil {
+		add("Browser extension", "fail", fmt.Sprintf("Bridge daemon could not be started: %v", serr))
+	} else if status, err = client.Status(); err != nil {
+		add("Browser extension", "warn", fmt.Sprintf("Bridge daemon is up but its status could not be read: %v", err))
 	} else if status.Connected {
 		detail := "Connected"
 		if status.Client != nil && status.Client.Version != nil {

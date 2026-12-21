@@ -352,7 +352,7 @@
    It writes ~/.suiteprojects-mcp/config.json, extracts the browser extension, and prints an MCP client snippet with the correct absolute path.
 4. Add this server to YOUR OWN MCP client configuration (the client you are running in now), using the snippet from step 3 and your client's correct format (e.g. OpenCode uses mcp.servers with command as an array). Show me the exact config entry before writing it.
 5. Tell me to: (a) load the extracted extension folder printed by setup as an unpacked extension in my browser (edge://extensions or chrome://extensions, Developer mode), (b) open my weekly timesheet tab, and (c) restart/reconnect this client so the new MCP server loads.
-6. After I confirm those steps, verify with: suiteprojects-timesheets doctor
+6. After I confirm those steps, call timesheet_bridge_status (this starts the bridge daemon on first use; if it reports not connected, wait a few seconds and call it again), then run: suiteprojects-timesheets doctor
    and report anything that still needs my manual action. Do not click Save or Save &amp; Submit anywhere.</div>
     </details>
 

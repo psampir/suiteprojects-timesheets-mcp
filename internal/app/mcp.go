@@ -7,9 +7,10 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
-const serverVersion = "0.3.3"
+const serverVersion = "0.3.4"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +
@@ -27,8 +28,8 @@ var (
 )
 
 // bridgeClient returns the cached daemon client, creating it (and the token
-// file) on first use — without starting the daemon. The daemon itself is
-// spawned lazily by the first tool call that needs the browser.
+// file) on first use. The daemon itself is spawned lazily by the first
+// bridge tool call (including timesheet_bridge_status).
 func bridgeClient() *BridgeDaemonClient {
 	if mcpBridge == nil {
 		mcpBridge = NewBridgeDaemonClient(mcpConfig)
@@ -68,16 +69,20 @@ func resolveEntriesWeek(entries []TimeEntryInput, raw string) (string, error) {
 
 func describeBridge() string {
 	client := bridgeClient()
+	// timesheet_bridge_status is itself a bridge tool, so it may start the
+	// daemon (on-demand start on first bridge use). The extension reconnects
+	// on its own cycle within a few seconds of the daemon coming up.
+	if spawned, serr := EnsureDaemon(mcpConfig); serr == nil && spawned != nil {
+		client = spawned
+		mcpBridge = client
+	}
 	status, err := client.Status()
 	if err != nil {
-		// Deliberately do not spawn the daemon for a status check: it starts
-		// on the first bridge tool call and exits after an idle timeout.
 		return strings.Join(nonEmpty([]string{
-			"Bridge daemon: **not running yet**.",
+			"Bridge daemon: **not running** (it could not be started).",
 			fmt.Sprintf("Port: `%d`", bridgePort()),
 			fmt.Sprintf("Token: `%s`", client.Token),
-			"It starts automatically on the first bridge tool call (`timesheet_status`, `timesheet_preview`, `timesheet_fill`, …).",
-			"Load the unpacked extension (run `suiteprojects-timesheets setup` for its path) in your browser, open the SuiteProjects Pro weekly timesheet, and paste the port and token into the extension popup — it will connect as soon as the daemon starts.",
+			"Load the unpacked extension (run `suiteprojects-timesheets setup` for its path) in your browser and open the SuiteProjects Pro weekly timesheet; it connects as soon as the daemon is up.",
 		}), "\n")
 	}
 	if !status.Connected {
@@ -136,9 +141,19 @@ func requireBridge() (*BridgeDaemonClient, error) {
 		}
 		client = spawned
 		mcpBridge = client
-		status, err = client.Status()
-		if err != nil {
-			return nil, err
+		// The daemon may have just been spawned: the extension reconnects on
+		// its own cycle (a few seconds), so wait briefly for it instead of
+		// failing the first call after a spawn.
+		deadline := time.Now().Add(15 * time.Second)
+		for {
+			status, err = client.Status()
+			if err != nil {
+				return nil, err
+			}
+			if status.Connected || time.Now().After(deadline) {
+				break
+			}
+			time.Sleep(500 * time.Millisecond)
 		}
 	}
 	if !status.Connected {

@@ -81,18 +81,46 @@ h1 {
   letter-spacing: 0.01em;
 }
 
-.tab {
+.tab-title {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tab-host {
   color: var(--muted);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tab-error {
+  color: var(--err-text);
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  margin-top: 2px;
+}
+
+.tab-host:empty,
+.tab-error:empty {
+  display: none;
+}
+
+.status-row {
+  display: flex;
+  min-height: 24px;
+  margin-top: 10px;
 }
 
 .status {
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 132px;
   gap: 6px;
   font-size: 11px;
   font-weight: 700;
@@ -135,7 +163,8 @@ label {
   color: var(--muted);
 }
 
-input {
+input,
+textarea {
   width: 100%;
   margin-top: 5px;
   padding: 8px 10px;
@@ -148,7 +177,14 @@ input {
   font-size: 12.5px;
 }
 
-input:focus-visible {
+textarea {
+  resize: none;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+input:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

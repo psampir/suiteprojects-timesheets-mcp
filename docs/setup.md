@@ -58,8 +58,9 @@ site field, allow access, and click **Save & Connect**.
 
 ## 4. Connect the bridge
 
-The bridge daemon starts automatically on the first bridge tool call (nothing
-runs in the background just because an MCP client connected the server) and
+The bridge daemon starts automatically on the first bridge tool call (including
+`timesheet_bridge_status` and `doctor`; nothing runs in the background just
+because an MCP client connected the server) and
 exits again after an idle timeout (default 10 minutes). To run it by hand in
 the foreground instead:
 
@@ -80,8 +81,8 @@ Open the extension popup. Port and token are provisioned by `setup` (it writes
 automatically, so the popup should connect on its own. Paste them by hand
 only as a fallback (a manually saved token always wins). The status should
 change to `connected` and the popup should show the timesheet tab. Note the
-daemon is on-demand: if nothing has called the bridge yet, connect after the
-first bridge tool call (e.g. `timesheet_status`).
+daemon is on-demand: `timesheet_bridge_status` starts it on first use, and the
+extension reconnects within a few seconds of it coming up.
 
 From an MCP client, call `timesheet_bridge_status`; it returns the same port,
 token, extension version, and tab.

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-21
+
+### Fixed
+
+- **Bridge starts reliably on a fresh install.** `timesheet_bridge_status`
+  and `doctor` now start the on-demand bridge daemon instead of reporting
+  it missing until the first bridge tool call, and `timesheet_status` and
+  other bridge tools wait a few seconds for the extension to reconnect
+  after a daemon spawn instead of failing the first call.
+- **Popup header no longer truncates or shifts.** The status pill moved to
+  its own row with a fixed minimum width, so Connected/Connecting/
+  Disconnected no longer resize the title block. The open tab is shown as
+  its title plus the full tenant host (both wrapping), the last bridge
+  error gets its own line, and the custom site URL field wraps its text
+  instead of scrolling it out of view.
+
 ## [0.3.3] - 2026-12-21
 
 ### Changed

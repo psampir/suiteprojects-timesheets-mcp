@@ -1,7 +1,9 @@
 /* global chrome */
 
 const statusEl = document.getElementById("status");
-const tabEl = document.getElementById("tab");
+const tabTitleEl = document.getElementById("tabTitle");
+const tabHostEl = document.getElementById("tabHost");
+const tabErrorEl = document.getElementById("tabError");
 const originsEl = document.getElementById("origins");
 const portEl = document.getElementById("port");
 const tokenEl = document.getElementById("token");
@@ -10,11 +12,20 @@ const siteUrlEl = document.getElementById("siteUrl");
 function render(status) {
   statusEl.textContent = status.status;
   statusEl.className = `status ${status.status}`;
-  tabEl.textContent = status.tab ? status.tab.url : "No SuiteProjects Pro tab found.";
+  let host = "";
+  if (status.tab?.url) {
+    try {
+      host = new URL(status.tab.url).host;
+    } catch {
+      host = status.tab.url;
+    }
+  }
+  tabTitleEl.textContent = status.tab ? status.tab.title || host || status.tab.url : "No SuiteProjects Pro tab found.";
+  tabHostEl.textContent = host;
+  tabErrorEl.textContent = status.lastError || "";
   originsEl.textContent = status.siteOrigins?.length ? `Allowed sites: ${status.siteOrigins.join(", ")}` : "";
   portEl.value = String(status.port || 37421);
   if (status.token && !tokenEl.value) tokenEl.value = status.token;
-  if (status.lastError) tabEl.textContent = `${tabEl.textContent} · ${status.lastError}`;
 }
 
 async function refresh() {
@@ -50,7 +61,7 @@ document.getElementById("save").addEventListener("click", async () => {
     } catch {
       statusEl.textContent = "error";
       statusEl.className = "status error";
-      tabEl.textContent = "Site URL is not valid. Paste the full timesheet URL or its host.";
+      tabErrorEl.textContent = "Site URL is not valid. Paste the full timesheet URL or its host.";
       return;
     }
     let granted = false;
@@ -62,7 +73,7 @@ document.getElementById("save").addEventListener("click", async () => {
     if (!granted) {
       statusEl.textContent = "error";
       statusEl.className = "status error";
-      tabEl.textContent = `Access to ${origin} was not granted, so that tenant cannot be used.`;
+      tabErrorEl.textContent = `Access to ${origin} was not granted, so that tenant cannot be used.`;
       return;
     }
     siteOrigins.push(origin);

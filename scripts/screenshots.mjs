@@ -226,8 +226,11 @@ try {
   // tenant hostname (and session params), and the harness uses test ports.
   const genericizePopup = async () => {
     await popup.evaluate(() => {
-      document.getElementById("tab").textContent =
-        "https://acme.app.netsuitesuiteprojectspro.com/timesheet.pl?action=grid";
+      document.getElementById("tabTitle").textContent =
+        "SuiteProjects Pro : Timesheets : Acme";
+      document.getElementById("tabHost").textContent =
+        "acme.app.netsuitesuiteprojectspro.com";
+      document.getElementById("tabError").textContent = "";
       document.getElementById("port").value = "37421";
     }).catch(() => {});
   };

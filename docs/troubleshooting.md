@@ -12,11 +12,10 @@ Open the SuiteProjects Pro timesheet, click the extension icon, and press
 **Reconnect** (or **Save & Connect**). Then call `timesheet_bridge_status`
 again.
 
-Note: the daemon is on-demand: it starts at the first bridge tool call and
-exits after an idle timeout (default 10 minutes), so "not running yet" from
-`timesheet_bridge_status`/`doctor` is expected before the first call, and a
-daemon that idled out simply restarts on the next call (the extension
-reconnects within a few seconds).
+Note: the daemon is on-demand: it starts at the first bridge tool call
+(`timesheet_bridge_status` and `doctor` start it too) and exits after an idle
+timeout (default 10 minutes). A daemon that idled out simply restarts on the
+next call (the extension reconnects within a few seconds).
 
 If the open tab is the **timesheets list** rather than a weekly grid,
 `timesheet_status` (and the CLI) answer with the open weeks parsed from the

@@ -110,7 +110,7 @@ Set up the SuiteProjects Timesheets MCP server on this machine.
    It writes ~/.suiteprojects-mcp/config.json, extracts the browser extension, and prints an MCP client snippet with the correct absolute path.
 4. Add this server to YOUR OWN MCP client configuration (the client you are running in now), using the snippet from step 3 and your client's correct format (e.g. OpenCode uses mcp.servers with command as an array). Show me the exact config entry before writing it.
 5. Tell me to: (a) load the extracted extension folder printed by setup as an unpacked extension in my browser (edge://extensions or chrome://extensions, Developer mode), (b) open my weekly timesheet tab, and (c) restart/reconnect this client so the new MCP server loads.
-6. After I confirm those steps, verify with: suiteprojects-timesheets doctor
+6. After I confirm those steps, call timesheet_bridge_status (this starts the bridge daemon on first use; if it reports not connected, wait a few seconds and call it again), then run: suiteprojects-timesheets doctor
    and report anything that still needs my manual action. Do not click Save or Save & Submit anywhere.
 ```
 
@@ -119,7 +119,7 @@ Set up the SuiteProjects Timesheets MCP server on this machine.
 1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`), or the `internal/extension/` folder from this repository / the release zip.
 2. Open the SuiteProjects Pro weekly timesheet in that browser. Keep this tab open while filling; the daemon's 15 s WebSocket heartbeat keeps the extension service worker connected even when the popup is closed.
 3. Click the extension icon: port and token are provisioned by `setup` (written into the extracted folder) and adopted automatically, so the popup should connect on its own. (Manual entry remains as a fallback; a manually saved token always wins.)
-4. Run `timesheet_bridge_status` to confirm the bridge sees the tab. The daemon starts on the first bridge tool call, so connect after calling e.g. `timesheet_status` once if the popup still shows disconnected.
+4. Run `timesheet_bridge_status` to confirm the bridge sees the tab. It starts the daemon on first use, so if the popup still shows disconnected, wait a few seconds and call it again.
 
 Standard `*.netsuitesuiteprojectspro.com` tenants work automatically. For any other tenant host, paste your timesheet URL into the popup's site field and allow access. No code edits.
 
@@ -309,7 +309,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.3.3. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.3.4. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 
