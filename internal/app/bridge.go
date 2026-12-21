@@ -108,6 +108,10 @@ type BridgeServer struct {
 	lastDisconnect *BridgeDisconnect
 	stopped        bool
 	promotionTimer *time.Timer
+	// OnActivity, when set, fires on bridge traffic (extension messages and
+	// control requests). The daemon uses it for idle shutdown; the
+	// foreground `bridge` CLI leaves it nil.
+	OnActivity func()
 }
 
 const bridgeHeartbeat = 15 * time.Second
@@ -314,6 +318,9 @@ func (s *BridgeServer) readLoop(conn *websocket.Conn, isControl bool) {
 }
 
 func (s *BridgeServer) handleExtensionMessage(conn *websocket.Conn, msg bridgeMessage) {
+	if s.OnActivity != nil {
+		s.OnActivity()
+	}
 	switch msg.Type {
 	case "hello":
 		s.mu.Lock()
@@ -382,6 +389,9 @@ func (s *BridgeServer) handleControlMessage(conn *websocket.Conn, msg bridgeMess
 		status := s.statusInternal()
 		_ = s.writeJSON(conn, bridgeMessage{Type: "status", Status: &status})
 	case "request":
+		if s.OnActivity != nil {
+			s.OnActivity()
+		}
 		go func() {
 			timeoutMs := msg.TimeoutMs
 			if timeoutMs <= 0 {

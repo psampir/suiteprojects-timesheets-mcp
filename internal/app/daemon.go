@@ -10,9 +10,38 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"strconv"
+	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
+
+// DaemonIdleTimeout is how long the auto-spawned bridge daemon stays alive
+// without bridge traffic before exiting on its own (default 10 minutes;
+// SUITEPROJECTS_DAEMON_IDLE_MINUTES=0 disables it). Fractional values work
+// (e.g. 0.05 for tests). The foreground `bridge` CLI never idles out.
+func DaemonIdleTimeout() time.Duration {
+	raw := os.Getenv("SUITEPROJECTS_DAEMON_IDLE_MINUTES")
+	if strings.TrimSpace(raw) == "" {
+		return 10 * time.Minute
+	}
+	minutes, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil || minutes < 0 {
+		return 10 * time.Minute
+	}
+	if minutes == 0 {
+		return 0
+	}
+	return time.Duration(minutes * float64(time.Minute))
+}
+
+func shouldStopForIdle(lastActivityNano int64, now time.Time, idle time.Duration) bool {
+	if idle <= 0 {
+		return false
+	}
+	return now.Sub(time.Unix(0, lastActivityNano)) >= idle
+}
 
 // RunBridgeDaemon is the detached bridge daemon entry point (hidden
 // __bridge-daemon subcommand): owns the WebSocket bridge and the HTTP
@@ -24,9 +53,26 @@ func RunBridgeDaemon() error {
 	}
 	initLogger(config)
 	bridge := NewBridgeServer(config)
+	var lastActivity atomic.Int64
+	lastActivity.Store(time.Now().UnixNano())
+	touch := func() { lastActivity.Store(time.Now().UnixNano()) }
+	bridge.OnActivity = touch
 	if err := bridge.Start(); err != nil {
 		logData("bridge daemon could not start", map[string]any{"error": err.Error()})
 		return err
+	}
+	idle := DaemonIdleTimeout()
+	if idle > 0 {
+		go func() {
+			ticker := time.NewTicker(5 * time.Second)
+			defer ticker.Stop()
+			for range ticker.C {
+				if shouldStopForIdle(lastActivity.Load(), time.Now(), idle) {
+					logData("bridge daemon idle shutdown", map[string]any{"idleMinutes": idle.Minutes()})
+					stopAndExit(bridge, 0)
+				}
+			}
+		}()
 	}
 	port := daemonPort()
 	mux := http.NewServeMux()
@@ -42,6 +88,7 @@ func RunBridgeDaemon() error {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Unauthorized."})
 			return
 		}
+		touch()
 		var body struct {
 			Command   string          `json:"command"`
 			Payload   json.RawMessage `json:"payload"`

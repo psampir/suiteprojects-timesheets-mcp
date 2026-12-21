@@ -22,10 +22,19 @@ const mcpInstructions = "Fill SuiteProjects Pro (OpenAir) timesheets through a l
 	"Prefer timesheet_preview before any fill, and use timesheet_projects/timesheet_phases to resolve exact option text when unsure."
 
 var (
-	mcpConfig    *AppConfig
-	mcpBridge    *BridgeDaemonClient
-	mcpBridgeErr string
+	mcpConfig *AppConfig
+	mcpBridge *BridgeDaemonClient
 )
+
+// bridgeClient returns the cached daemon client, creating it (and the token
+// file) on first use — without starting the daemon. The daemon itself is
+// spawned lazily by the first tool call that needs the browser.
+func bridgeClient() *BridgeDaemonClient {
+	if mcpBridge == nil {
+		mcpBridge = NewBridgeDaemonClient(mcpConfig)
+	}
+	return mcpBridge
+}
 
 type toolResult struct {
 	Text    string
@@ -58,15 +67,18 @@ func resolveEntriesWeek(entries []TimeEntryInput, raw string) (string, error) {
 }
 
 func describeBridge() string {
-	if mcpBridgeErr != "" {
-		return "Bridge error: " + mcpBridgeErr
-	}
-	if mcpBridge == nil {
-		return "Bridge daemon: not started. Call `timesheet_bridge_status` again or check the MCP server logs."
-	}
-	status, err := mcpBridge.Status()
+	client := bridgeClient()
+	status, err := client.Status()
 	if err != nil {
-		return "Bridge error: " + err.Error()
+		// Deliberately do not spawn the daemon for a status check: it starts
+		// on the first bridge tool call and exits after an idle timeout.
+		return strings.Join(nonEmpty([]string{
+			"Bridge daemon: **not running yet**.",
+			fmt.Sprintf("Port: `%d`", bridgePort()),
+			fmt.Sprintf("Token: `%s`", client.Token),
+			"It starts automatically on the first bridge tool call (`timesheet_status`, `timesheet_preview`, `timesheet_fill`, …).",
+			"Load the unpacked extension (run `suiteprojects-timesheets setup` for its path) in your browser, open the SuiteProjects Pro weekly timesheet, and paste the port and token into the extension popup — it will connect as soon as the daemon starts.",
+		}), "\n")
 	}
 	if !status.Connected {
 		lines := []string{
@@ -114,24 +126,25 @@ func nonEmpty(lines []string) []string {
 }
 
 func requireBridge() (*BridgeDaemonClient, error) {
-	if mcpBridgeErr != "" {
-		return nil, fmt.Errorf("%s", mcpBridgeErr)
-	}
-	if mcpBridge == nil {
-		client, err := EnsureDaemon(mcpConfig)
-		if err != nil {
-			return nil, fmt.Errorf("could not start the bridge daemon: %w", err)
+	client := bridgeClient()
+	status, err := client.Status()
+	if err != nil || !status.Connected {
+		// On-demand: spawn the daemon now (no-op if one is already running).
+		spawned, serr := EnsureDaemon(mcpConfig)
+		if serr != nil {
+			return nil, fmt.Errorf("could not start the bridge daemon: %w", serr)
 		}
+		client = spawned
 		mcpBridge = client
-	}
-	status, err := mcpBridge.Status()
-	if err != nil {
-		return nil, err
+		status, err = client.Status()
+		if err != nil {
+			return nil, err
+		}
 	}
 	if !status.Connected {
 		return nil, fmt.Errorf("the browser bridge is not connected. Call `timesheet_bridge_status` for the port/token, then load the extension and paste them into its popup")
 	}
-	return mcpBridge, nil
+	return client, nil
 }
 
 func formatTimesheet(info TimesheetInfo) string {
@@ -371,8 +384,12 @@ func mcpTools() []mcpTool {
 				}
 				var timesheet *TimesheetInfo
 				bridgeNote := ""
-				if mcpBridge != nil {
-					info, err := bridgeRead(mcpBridge)
+				// On-demand: preview is a bridge call, so it may spawn the daemon.
+				if daemonClient, derr := EnsureDaemon(mcpConfig); derr != nil {
+					bridgeNote = derr.Error()
+				} else {
+					mcpBridge = daemonClient
+					info, err := bridgeRead(daemonClient)
 					if err != nil {
 						bridgeNote = err.Error()
 					} else if info.PeriodStart != nil && *info.PeriodStart == weekStart {
@@ -380,8 +397,6 @@ func mcpTools() []mcpTool {
 					} else {
 						bridgeNote = fmt.Sprintf("The open tab is %s to %s, not %s. Open the requested week for a diff.", strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart)
 					}
-				} else {
-					bridgeNote = "Bridge daemon not started; showing the plan without a timesheet diff."
 				}
 				preview := BuildPreviewFromEntries(allEntries, mappings, PreviewOptions{
 					WeekStart: weekStart, RequireDone: !argBool(args, "includeIncomplete"), Timesheet: timesheet, WeekStartsOn: mcpConfig.WeekStartsOn,
@@ -864,14 +879,10 @@ func runMCPServer() error {
 	}
 	mcpConfig = config
 	initLogger(config)
-	bridge, err := EnsureDaemon(config)
-	if err != nil {
-		mcpBridgeErr = err.Error()
-		logData("bridge daemon failed to start", map[string]any{"error": mcpBridgeErr})
-	} else {
-		mcpBridge = bridge
-	}
-	logData("MCP server connected", map[string]any{"bridgeError": mcpBridgeErr})
+	// The bridge daemon is spawned lazily by the first bridge tool call and
+	// exits after an idle timeout — nothing runs in the background just
+	// because a client connected this server.
+	logMsg("MCP server connected")
 
 	tools := mcpTools()
 	byName := map[string]mcpTool{}

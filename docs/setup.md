@@ -58,8 +58,10 @@ site field, allow access, and click **Save & Connect**.
 
 ## 4. Connect the bridge
 
-The MCP server starts the shared bridge daemon automatically on first use. To
-do it by hand:
+The bridge daemon starts automatically on the first bridge tool call (nothing
+runs in the background just because an MCP client connected the server) and
+exits again after an idle timeout (default 10 minutes). To run it by hand in
+the foreground instead:
 
 ```sh
 suiteprojects-timesheets bridge --wait

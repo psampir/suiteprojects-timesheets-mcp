@@ -41,7 +41,7 @@ flowchart LR
     T --> G[Weekly grid<br/>draft only — no submit]
 ```
 
-The MCP server takes entries (directly, or from the optional configured JSON entries file), resolves them against the local mappings, then sends a `read` or `fill` command to the bridge daemon. The daemon owns WebSocket port `37421` and HTTP port `37422`; every MCP session connects to the same daemon instead of fighting over the port. The extension connects from the SuiteProjects Pro tab and performs the DOM work. Everything is loopback-only.
+The MCP server takes entries (directly, or from the optional configured JSON entries file), resolves them against the local mappings, then sends a `read` or `fill` command to the bridge daemon. The daemon is spawned on demand by the first bridge tool call (nothing runs in the background just because a client connected the server), owns WebSocket port `37421` and HTTP port `37422`, and exits again after an idle timeout (default 10 minutes, `SUITEPROJECTS_DAEMON_IDLE_MINUTES=0` disables it); every MCP session shares the same daemon instead of fighting over the ports. The extension connects from the SuiteProjects Pro tab and performs the DOM work. Everything is loopback-only.
 
 The bridge token is generated once in `~/.suiteprojects-mcp/bridge-token` (mode `0600`). The extension stores only the port and token in `chrome.storage.local`.
 
@@ -198,6 +198,7 @@ Settings live in `~/.suiteprojects-mcp/config.json` (written by `suiteprojects-t
 | `SUITEPROJECTS_LOGS` | `<dataDir>/logs` | Logs and audit. |
 | `SUITEPROJECTS_BRIDGE_PORT` | `37421` | WebSocket bridge port. |
 | `SUITEPROJECTS_DAEMON_PORT` | `37422` | HTTP daemon port. |
+| `SUITEPROJECTS_DAEMON_IDLE_MINUTES` | `10` | Auto-spawned daemon exits after this many idle minutes (`0` = never). |
 | `SUITEPROJECTS_DEBUG` | unset | `1` enables debug logging. |
 
 Mappings are local and never leave the machine. `mappings.example.json` shows the shape; the real file is `~/.suiteprojects-mcp/mappings.json` and is gitignored.

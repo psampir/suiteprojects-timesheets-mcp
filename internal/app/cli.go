@@ -921,7 +921,7 @@ func cmdDoctor(f flags) error {
 	client := NewBridgeDaemonClient(config)
 	status, err := client.Status()
 	if err != nil {
-		add("Browser extension", "warn", "Bridge daemon is not running yet. It starts automatically with the MCP server; load the extension and open your timesheet tab first.")
+		add("Browser extension", "warn", "Bridge daemon is not running yet. It starts automatically on the first bridge tool call (and exits after an idle timeout); load the extension and open your timesheet tab first.")
 	} else if status.Connected {
 		detail := "Connected"
 		if status.Client != nil && status.Client.Version != nil {
