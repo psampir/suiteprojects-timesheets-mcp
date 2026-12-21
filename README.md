@@ -63,10 +63,13 @@ The bridge token is generated once in `~/.suiteprojects-mcp/bridge-token` (mode 
 
 ## Quick start
 
-Download the binary for your platform from the [latest release](https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest) (macOS/Linux: `chmod +x suiteprojects-timesheets-<os>-<arch>`), then:
+Download the binary for your platform from the [latest release](https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest), put it somewhere stable (your MCP client config will reference this absolute path, so avoid `Downloads/`), then run `setup` from that location:
+
+- **macOS/Linux:** `~/.local/bin/suiteprojects-timesheets` (per-user, no admin rights; `mkdir -p ~/.local/bin`, move, `chmod +x`). Add `~/.local/bin` to your `PATH` if you also want the CLI handy (on macOS: `export PATH="$HOME/.local/bin:$PATH"` in `~/.zprofile`).
+- **Windows:** `%LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe` (per-user, no admin rights).
 
 ```sh
-./suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extracts the extension
+suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extracts the extension
 ```
 
 `setup` writes the config, extracts the embedded browser extension to `~/.suiteprojects-mcp/extension`, and prints a ready-to-paste MCP snippet with this binary's path. Then load the extension (below) and verify with `suiteprojects-timesheets doctor`.

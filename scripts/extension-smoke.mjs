@@ -1,0 +1,255 @@
+// Offline extension smoke test: spawns the Go bridge daemon on alternate
+// ports, loads the real extension into an isolated Edge/Chromium profile,
+// connects it through the popup, and exercises read/projects/phases/fill
+// against a fixture timesheet grid served (via route interception) at a
+// real SuiteProjects tenant hostname. No account, network, or real
+// timesheet is involved.
+//
+// Usage (from the repository root):
+//   make build
+//   cd scripts && npm install
+//   node extension-smoke.mjs
+// Override the browser with SUITEPROJECTS_EDGE=/path/to/browser.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const BIN = path.join(ROOT, "suiteprojects-timesheets");
+if (!fs.existsSync(BIN)) {
+  console.error(`Binary not found at ${BIN}. Run "make build" in the repository root first.`);
+  process.exit(2);
+}
+const EXT_DIR = path.join(ROOT, "internal/extension");
+const BRIDGE_PORT = 37431;
+const DAEMON_PORT = 37432;
+const EDGE_CANDIDATES = [
+  process.env.SUITEPROJECTS_EDGE,
+  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/microsoft-edge",
+].filter(Boolean);
+const EDGE = EDGE_CANDIDATES.find((p) => fs.existsSync(p)) ?? EDGE_CANDIDATES[0];
+const SITE = "https://cognifide.app.netsuitesuiteprojectspro.com";
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ext-test-"));
+const dataDir = path.join(tmp, "data");
+const profileDir = path.join(tmp, "profile");
+fs.mkdirSync(dataDir, { recursive: true });
+fs.mkdirSync(profileDir, { recursive: true });
+
+const env = {
+  ...process.env,
+  HOME: tmp,
+  SUITEPROJECTS_DATA_DIR: dataDir,
+  SUITEPROJECTS_BRIDGE_PORT: String(BRIDGE_PORT),
+  SUITEPROJECTS_DAEMON_PORT: String(DAEMON_PORT),
+};
+
+function rowHTML(n, project, hoursByCol) {
+  const projOpts =
+    '<option value=":">Select...</option>' +
+    '<option value="Acme : Acme - Platform 2026"' + (project ? " selected" : "") + ">Acme : Acme - Platform 2026</option>" +
+    '<option value="Globex : Globex - Internal">Globex : Globex - Internal</option>';
+  const phaseOpts =
+    '<option value=":">Select...</option>' +
+    '<option value="Platform Engineer"' + (project ? " selected" : "") + ">Platform Engineer</option>" +
+    '<option value="Internal activities">Internal activities</option>';
+  let cells = "";
+  for (let col = 3; col <= 9; col++) {
+    const v = hoursByCol[col] ?? "";
+    cells += '<td><input id="ts_c' + col + "_r" + n + '" value="' + v + '"></td>';
+    cells += '<td><button type="button" id="ts_notes_c' + col + "_r" + n + '">notes</button></td>';
+  }
+  return (
+    "<tr>" +
+    '<td><select id="ts_c1_r' + n + '">' + projOpts + "</select></td>" +
+    '<td><select id="ts_c2_r' + n + '">' + phaseOpts + "</select></td>" +
+    cells +
+    '<td><i class="timesheetDeleteRowsLink"><span>trash</span></i></td>' +
+    "</tr>"
+  );
+}
+
+const fixtureHTML = [
+  "<!doctype html><html><head><title>Timesheet</title></head><body>",
+  "<div>Timesheet for 05-12-2026 to 11-12-2026</div>",
+  "<div>Status: Open</div>",
+  "<table>",
+  rowHTML(1, "Acme : Acme - Platform 2026", { 5: 3 }),
+  rowHTML(2, null, {}),
+  rowHTML(3, null, {}),
+  "</table>",
+  '<div id="fixture-dialog" class="dialog" style="display:none; position:fixed; top:10px; left:10px; background:#fff; border:1px solid #333; padding:10px;">',
+  '<label>JIRA ID</label><input id="tm_jira_id" type="text">',
+  '<textarea id="tm_notes"></textarea>',
+  '<button type="button" class="dialogOkButton">OK</button>',
+  "</div>",
+  "<script>",
+    "document.addEventListener('click', function (e) {",
+    "  var del = e.target.closest('.timesheetDeleteRowsLink');",
+    "  if (del) {",
+    "    var tr = del.closest('tr');",
+    "    var tip = document.createElement('div'); tip.className = 'tooltip';",
+    "    tip.innerHTML = '<a class=\"timesheetDeleteYes\" href=\"#\">Delete</a>';",
+    "    document.body.appendChild(tip);",
+    "    tip.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); tr.remove(); tip.remove(); });",
+    "    return;",
+    "  }",
+    "  var notes = e.target.closest('[id^=\"ts_notes_\"]');",
+    "  if (notes) { document.getElementById('fixture-dialog').style.display = 'block'; }",
+    "});",
+    "document.querySelector('.dialogOkButton').addEventListener('click', function () {",
+    "  window.__lastJira = document.getElementById('tm_jira_id').value;",
+    "  window.__lastNotes = document.getElementById('tm_notes').value;",
+    "  document.getElementById('fixture-dialog').style.display = 'none';",
+    "});",
+  "</script>",
+  "</body></html>",
+].join("\n");
+
+let daemon = null;
+let context = null;
+const results = [];
+function check(name, cond, detail) {
+  results.push({ name, pass: Boolean(cond), detail: String(detail ?? "") });
+  console.log((cond ? "PASS " : "FAIL ") + name + (detail ? " — " + detail : ""));
+}
+
+async function waitFor(fn, timeoutMs, label) {
+  const deadline = Date.now() + timeoutMs;
+  let lastErr = null;
+  while (Date.now() < deadline) {
+    try {
+      const v = await fn();
+      if (v) return v;
+    } catch (e) {
+      lastErr = e;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("timeout waiting for " + label + (lastErr ? ": " + lastErr.message : ""));
+}
+
+try {
+  daemon = spawn(BIN, ["__bridge-daemon"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  daemon.stderr.on("data", (d) => process.stderr.write("[daemon] " + d));
+  const token = await waitFor(() => {
+    const f = path.join(dataDir, "bridge-token");
+    return fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim() : null;
+  }, 10000, "bridge token");
+  const base = "http://127.0.0.1:" + DAEMON_PORT;
+  const dheaders = { "x-bridge-token": token, "content-type": "application/json" };
+  const daemonStatus = async () => {
+    const r = await fetch(base + "/status", { headers: dheaders });
+    return r.json();
+  };
+  const daemonRequest = async (command, payload) => {
+    const r = await fetch(base + "/request", {
+      method: "POST",
+      headers: dheaders,
+      body: JSON.stringify({ command, payload, timeoutMs: 30000 }),
+    });
+    return r.json();
+  };
+  await waitFor(async () => (await daemonStatus()).port === BRIDGE_PORT, 10000, "daemon status");
+  console.log("daemon up, token len", token.length);
+
+  context = await chromium.launchPersistentContext(profileDir, {
+    executablePath: EDGE,
+    headless: true,
+    args: [
+      "--no-first-run",
+      "--disable-extensions-except=" + EXT_DIR,
+      "--load-extension=" + EXT_DIR,
+    ],
+  });
+  await context.route(SITE + "/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: fixtureHTML }),
+  );
+
+  let worker = context.serviceWorkers()[0];
+  if (!worker) {
+    worker = await context.waitForEvent("serviceworker", { timeout: 15000 });
+  }
+  const extId = new URL(worker.url()).hostname;
+  console.log("extension id", extId);
+
+  const popup = await context.newPage();
+  await popup.goto("chrome-extension://" + extId + "/popup.html");
+  await popup.waitForSelector("#save");
+  await popup.fill("#port", String(BRIDGE_PORT));
+  await popup.fill("#token", token);
+  await popup.click("#save");
+  const connected = await waitFor(async () => {
+    const s = await daemonStatus();
+    return s.connected ? s : null;
+  }, 15000, "extension connect");
+  check("extension connects to bridge daemon", connected.connected === true);
+  await popup.close();
+
+  const page = await context.newPage();
+  await page.goto(SITE + "/timesheet.pl?action=grid&timesheet_id=451604", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(800);
+
+  const readResp = await daemonRequest("read", {});
+  check("read command ok", readResp.ok === true, JSON.stringify(readResp).slice(0, 200));
+  const info = readResp.data ?? {};
+  check("read: found grid", info.found === true, "period=" + info.periodStart + ".." + info.periodEnd);
+  check("read: period parsed", info.periodStart === "2026-12-05" && info.periodEnd === "2026-12-11");
+  check("read: existing entry parsed", Array.isArray(info.entries) && info.entries.length === 1 && info.entries[0].hours === 3 && info.entries[0].clientProject.includes("Acme"), JSON.stringify(info.entries));
+
+  const projResp = await daemonRequest("projects", {});
+  check("projects command ok", projResp.ok === true && (projResp.data?.projects ?? []).some((p) => p.includes("Acme")), JSON.stringify(projResp.data).slice(0, 200));
+
+  const phasesResp = await daemonRequest("phases", { project: "Acme : Acme - Platform 2026" });
+  check("phases command ok", phasesResp.ok === true && (phasesResp.data?.phases ?? []).includes("Platform Engineer"), JSON.stringify(phasesResp.data).slice(0, 200));
+
+  const fillResp = await daemonRequest("fill", {
+    weekStart: "2026-12-05",
+    entries: [{ date: "2026-12-07", clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 3, jiraId: "ACME-1795", notes: "hello notes" }],
+    overwrite: false,
+  });
+  check("fill command ok", fillResp.ok === true, JSON.stringify(fillResp).slice(0, 300));
+  const fill = fillResp.data ?? {};
+  check("fill: cleared 1 existing row", fill.clearedRows === 1, "clearedRows=" + fill.clearedRows);
+  check("fill: total hours 3", fill.totalHours === 3, "totalHours=" + fill.totalHours);
+  check("fill: no verification warnings", !fill.verification || fill.verification.length === 0, JSON.stringify(fill.verification));
+
+  const cellValue = await page.evaluate(() =>
+    [...document.querySelectorAll('input[id^="ts_c5_r"]')].map((i) => i.id + "=" + i.value).join(","),
+  );
+  check("fill: a Dec-07 cell = 3", cellValue.split(",").some((p) => p.endsWith("=3")), cellValue);
+  const dialogState = await page.evaluate(() => ({ jira: window.__lastJira, notes: window.__lastNotes }));
+  check("fill: notes dialog set JIRA ID + notes", dialogState.jira === "ACME-1795" && dialogState.notes === "hello notes", JSON.stringify(dialogState));
+  const banner = await page.evaluate(() => Boolean(document.querySelector("[id*='banner' i], .ai-timesheet-banner") || [...document.querySelectorAll("div")].some((d) => d.textContent?.includes("Nothing has been saved"))));
+  check("fill: unsaved banner shown", banner === true);
+
+  const read2 = await daemonRequest("read", {});
+  check("read-after-fill: entry present", read2.ok === true && (read2.data?.entries ?? []).some((e) => e.hours === 3 && e.date === "2026-12-07"), JSON.stringify(read2.data?.entries));
+} catch (err) {
+  check("harness completed without exception", false, err.stack || err.message);
+} finally {
+  try {
+    if (context) await context.close();
+  } catch {}
+  try {
+    const tokenFile = path.join(dataDir, "bridge-token");
+    if (fs.existsSync(tokenFile)) {
+      const t = fs.readFileSync(tokenFile, "utf8").trim();
+      await fetch("http://127.0.0.1:" + DAEMON_PORT + "/shutdown", { headers: { "x-bridge-token": t } });
+    }
+  } catch {}
+  if (daemon) {
+    try { daemon.kill("SIGTERM"); } catch {}
+  }
+}
+
+const failed = results.filter((r) => !r.pass);
+console.log("\n=== " + (results.length - failed.length) + "/" + results.length + " checks passed ===");
+process.exit(failed.length ? 1 : 0);

@@ -1,3 +1,22 @@
+# Extension smoke test
+
+Offline end-to-end check of the real extension against the real Go bridge
+daemon and a fixture timesheet grid (served at a tenant hostname via route
+interception in an isolated browser profile — no account or network):
+
+```sh
+# from the repository root:
+make build
+cd scripts
+npm install
+node extension-smoke.mjs
+```
+
+Override the browser executable with `SUITEPROJECTS_EDGE=/path/to/browser`.
+It verifies popup connection, `read`, `projects`, `phases`, and a full
+`fill` cycle (row clearing via the delete flow, cell + JIRA ID/notes dialog,
+unsaved banner, read-back verification).
+
 # Lab scripts (development only)
 
 Playwright helpers used to inspect the SuiteProjects Pro grid while

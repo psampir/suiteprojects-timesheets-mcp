@@ -8,8 +8,14 @@ Download the binary for your platform from the
 `setup` once to create your local config (no file is required — entries are
 passed directly to the tools by your MCP client/agent):
 
+Put the binary in a stable location first (the MCP client config references
+its absolute path — avoid `Downloads/`):
+
+- **macOS/Linux:** `~/.local/bin/suiteprojects-timesheets` (`mkdir -p ~/.local/bin`, move, `chmod +x`; add `~/.local/bin` to `PATH` for CLI convenience)
+- **Windows:** `%LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe`
+
 ```sh
-./suiteprojects-timesheets setup
+suiteprojects-timesheets setup
 ```
 
 `setup` writes `~/.suiteprojects-mcp/config.json`, extracts the embedded
