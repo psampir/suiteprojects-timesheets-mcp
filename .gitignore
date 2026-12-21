@@ -3,6 +3,9 @@ dist/
 *.log
 .DS_Store
 
+# Copied into the Pages artifact at deploy time (source: docs/images/)
+site/images/
+
 # Locally built Go binaries (release artifacts are built by CI)
 /suiteprojects-timesheets
 /suiteprojects-timesheets.exe

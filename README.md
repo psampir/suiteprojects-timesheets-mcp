@@ -6,6 +6,8 @@
 
 An unofficial MCP server that fills **NetSuite SuiteProjects Pro (formerly OpenAir)** weekly timesheet drafts from entries your agent supplies. It talks to your normal Chromium browser through a small local extension, so it uses your existing signed-in session: no separate browser profile, no stored password, and no API credentials.
 
+**Product page:** https://psampir.github.io/suiteprojects-timesheets-mcp/
+
 > **Unofficial.** Not affiliated with or endorsed by Oracle, NetSuite, or SuiteProjects Pro. It drives your own signed-in tab; use it on your own account and follow your employer's policies.
 >
 > **It cannot save or submit a timesheet.** The extension fills the grid and leaves the draft unsaved. You review the highlighted cells and click **Save & Submit** yourself.

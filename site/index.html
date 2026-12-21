@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuiteProjects Timesheets MCP — fill your timesheet from chat</title>
+<meta name="description" content="An unofficial MCP server that fills NetSuite SuiteProjects Pro weekly timesheet drafts from entries your agent supplies. Preview first. Never submits.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect x='8' y='8' width='80' height='80' rx='20' fill='%232563eb'/%3E%3Ccircle cx='55' cy='48' r='27' fill='none' stroke='%23fff' stroke-width='8'/%3E%3Cpath d='M55 34v14l10 6' fill='none' stroke='%23f59e0b' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14 30h14M14 48h10M14 66h14' stroke='%23bfdbfe' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfaf8;
+    --surface: #ffffff;
+    --ink: #12212e;
+    --muted: #5b6b7d;
+    --line: #e3e7ea;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --accent-soft: #f0fdfa;
+    --code-bg: #0f172a;
+    --code-ink: #e2e8f0;
+    --code-muted: #94a3b8;
+    --user-bubble: #0f766e;
+    --user-bubble-ink: #ffffff;
+    --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1f1d;
+      --surface: #0f2e2a;
+      --ink: #ccfbf1;
+      --muted: #7fb5ab;
+      --line: #1f4d46;
+      --accent: #0f766e;
+      --accent-soft: #0a2420;
+      --code-bg: #04110f;
+      --code-ink: #ccfbf1;
+      --code-muted: #5e8a81;
+      --user-bubble: #0f766e;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px 72px; }
+  header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 0; border-bottom: 1px solid var(--line);
+    font-size: 14.5px;
+  }
+  header .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: -0.01em; }
+  header nav { margin-left: auto; display: flex; gap: 22px; }
+  header nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header nav a:hover { color: var(--ink); }
+  .hero { text-align: center; padding: 52px 0 8px; }
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 46px); line-height: 1.12;
+    letter-spacing: -0.025em; margin: 0 auto 14px; max-width: 680px;
+  }
+  .hero p.lede { color: var(--muted); font-size: 17.5px; max-width: 620px; margin: 0 auto 30px; }
+  .chat {
+    max-width: 640px; margin: 0 auto 34px; text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 18px 18px 8px;
+  }
+  .bubble { max-width: 86%; border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
+  .bubble.user { margin-left: auto; background: var(--user-bubble); color: var(--user-bubble-ink); border-bottom-right-radius: 4px; }
+  .bubble.agent { background: var(--accent-soft); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .bubble table { width: 100%; border-collapse: collapse; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; margin-top: 8px; }
+  .bubble th, .bubble td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; }
+  .bubble th { color: var(--muted); font-weight: 600; }
+  .shots { display: flex; gap: 16px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+  .shot { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+  .shot img { display: block; width: 100%; }
+  .shot.popup { width: 240px; flex: none; }
+  .shot.grid { flex: 1 1 520px; max-width: 640px; }
+  .cap { color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0 0; }
+  section { margin-top: 64px; }
+  h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; max-width: 600px; margin: 0 auto 26px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+  }
+  .step .n {
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700;
+    color: var(--accent); border: 1px solid var(--line); border-radius: 999px;
+    display: inline-block; padding: 2px 9px; margin-bottom: 10px;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
+  .tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button {
+    font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    border-radius: 999px; padding: 8px 18px;
+  }
+  .tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .panel { display: none; max-width: 640px; margin: 0 auto; }
+  .panel.on { display: block; }
+  .panel p { color: var(--muted); font-size: 14.5px; }
+  .panel a { color: var(--accent); font-weight: 600; }
+  .codeblock {
+    position: relative; background: var(--code-bg); color: var(--code-ink);
+    border-radius: 12px; padding: 16px 18px; margin: 14px 0;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.65;
+    overflow-x: auto; white-space: pre;
+  }
+  .codeblock .c { color: var(--code-muted); }
+  .copybtn {
+    position: absolute; top: 8px; right: 8px; font: inherit; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,.08); color: var(--code-ink); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 7px; padding: 4px 10px; cursor: pointer;
+  }
+  .safety {
+    max-width: 640px; margin: 0 auto; background: var(--accent-soft);
+    border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px;
+  }
+  .safety ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
+  .safety li { margin: 7px 0; }
+  .safety b { color: var(--ink); }
+  .tools { max-width: 640px; margin: 0 auto; border-top: 1px solid var(--line); }
+  .tools div { display: flex; gap: 18px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; align-items: baseline; }
+  .tools code { flex: none; width: 210px; color: var(--accent); font-weight: 700; }
+  .tools span { color: var(--muted); }
+  footer {
+    margin-top: 72px; border-top: 1px solid var(--line); padding-top: 20px;
+    color: var(--muted); font-size: 13px; display: flex; gap: 18px; flex-wrap: wrap;
+  }
+  footer .right { margin-left: auto; }
+  a { color: var(--accent); }
+  @media (max-width: 680px) {
+    .steps { grid-template-columns: 1fr; }
+    .tools code { width: auto; }
+    .tools div { flex-direction: column; gap: 2px; }
+    header nav { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="brand">
+      <svg width="26" height="26" viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="8" width="80" height="80" rx="20" fill="#2563eb"/><circle cx="55" cy="48" r="27" fill="none" stroke="#fff" stroke-width="8"/><path d="M55 34v14l10 6" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 30h14M14 48h10M14 66h14" stroke="#bfdbfe" stroke-width="7" stroke-linecap="round"/></svg>
+      SuiteProjects Timesheets MCP
+    </span>
+    <nav>
+      <a href="#install">Install</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/psampir/suiteprojects-timesheets-mcp">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Fill this week&rsquo;s timesheet from chat.</h1>
+    <p class="lede">Tell your AI agent your hours — in whatever words you already use. It previews the week, fills the draft in your browser, and leaves the submit button to you.</p>
+
+    <div class="chat" aria-label="Example conversation with an AI agent">
+      <div class="bubble user">Fill this week from my notes — preview first, don&rsquo;t submit anything.</div>
+      <div class="bubble agent">
+        Preview for Mon 21 Dec:
+        <table>
+          <tr><th>Project</th><th>Phase</th><th>Hours</th></tr>
+          <tr><td>Acme : Platform 2026</td><td>Platform Engineer</td><td>3h + 2h</td></tr>
+          <tr><td>Globex : Internal</td><td>Internal activities</td><td>4h</td></tr>
+          <tr><td>Initech : Support 2026</td><td>Support</td><td>1h</td></tr>
+        </table>
+        Ready to fill 10h across 3 rows. Nothing is saved yet.
+      </div>
+      <div class="bubble user">Go ahead.</div>
+      <div class="bubble agent">Draft filled and highlighted in your browser. Review the cells, then click <b>Save &amp; Submit</b> yourself.</div>
+    </div>
+
+    <div class="shots">
+      <figure class="shot popup" style="margin:0">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/popup-dark.png">
+          <img src="images/popup-light.png" alt="Extension popup, connected">
+        </picture>
+      </figure>
+      <figure class="shot grid" style="margin:0">
+        <img src="images/grid-filled.png" alt="Weekly grid after fill: banner and highlighted cells">
+      </figure>
+    </div>
+    <p class="cap">Demo data (Acme/Globex/Initech) on a mock tenant page. Popup, banner, and cell highlighting are the real extension UI.</p>
+  </div>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sub">You talk to your agent. The agent talks to this MCP server. A small browser extension does the typing.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="n">1 — entries</span>
+        <h3>Give the agent your hours</h3>
+        <p>Dictated in chat, extracted from your calendar or notes, or passed as a structured list. No file format required.</p>
+      </div>
+      <div class="step">
+        <span class="n">2 — preview</span>
+        <h3>Review before anything changes</h3>
+        <p>The agent maps labels to exact projects and phases and shows a diff against the open sheet. Unsure how something was booked before? It asks before searching your history.</p>
+      </div>
+      <div class="step">
+        <span class="n">3 — draft</span>
+        <h3>You submit, always</h3>
+        <p>The extension fills the draft grid and highlights what changed. There is no save or submit path in the tool — the last click is yours.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p class="sub">One static binary, nothing else to install. Put it somewhere stable, run <code>setup</code> once, then point your MCP client at it.</p>
+    <div class="tabs" role="tablist" aria-label="Platform">
+      <button type="button" data-os="macos" aria-pressed="true">macOS</button>
+      <button type="button" data-os="linux" aria-pressed="false">Linux</button>
+      <button type="button" data-os="windows" aria-pressed="false">Windows</button>
+    </div>
+
+    <div class="panel on" data-panel="macos">
+      <p>Download <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest">suiteprojects-timesheets-darwin-arm64</a> (or <code>-darwin-amd64</code> on Intel), move it to <code>~/.local/bin/</code>, make it executable, and run <code>suiteprojects-timesheets setup</code> once. Then add to your MCP client:</p>
+      <div class="codeblock"><button class="copybtn" type="button">Copy</button>{
+  "mcpServers": {
+    "suiteprojects-timesheets": {
+      "command": "/Users/you/.local/bin/suiteprojects-timesheets",
+      "args": []
+    }
+  }
+}</div>
+    </div>
+
+    <div class="panel" data-panel="linux">
+      <p>Download <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest">suiteprojects-timesheets-linux-amd64</a> (or <code>-linux-arm64</code>), move it to <code>~/.local/bin/</code>, make it executable, and run <code>suiteprojects-timesheets setup</code> once. Then add to your MCP client:</p>
+      <div class="codeblock"><button class="copybtn" type="button">Copy</button>{
+  "mcpServers": {
+    "suiteprojects-timesheets": {
+      "command": "/home/you/.local/bin/suiteprojects-timesheets",
+      "args": []
+    }
+  }
+}</div>
+    </div>
+
+    <div class="panel" data-panel="windows">
+      <p>Download <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest">suiteprojects-timesheets-windows-amd64.exe</a>, move it to <code>%LOCALAPPDATA%\Programs\suiteprojects-timesheets\</code>, and run <code>setup</code> once. Then add to your MCP client:</p>
+      <div class="codeblock"><button class="copybtn" type="button">Copy</button>{
+  "mcpServers": {
+    "suiteprojects-timesheets": {
+      "command": "C:\\Users\\you\\AppData\\Local\\Programs\\suiteprojects-timesheets\\suiteprojects-timesheets.exe",
+      "args": []
+    }
+  }
+}</div>
+    </div>
+
+    <p class="sub" style="margin-top:18px">Prefer to build it yourself? <code>go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets</code> (Go 1.24+) — details in the <a href="https://github.com/psampir/suiteprojects-timesheets-mcp#development">README</a>.</p>
+  </section>
+
+  <section id="safety">
+    <h2>Built to stop at the draft</h2>
+    <div class="safety">
+      <ul>
+        <li><b>No submit path.</b> No tool, command, or extension message can click Save or Save &amp; Submit.</li>
+        <li><b>Preview first.</b> Every fill is preceded by a read-only diff against the open sheet.</li>
+        <li><b>Your session, your browser.</b> The extension drives your signed-in tab — no stored password, no separate profile, no API credentials.</li>
+        <li><b>Loopback only.</b> The bridge binds to 127.0.0.1 and requires a local token; the daemon starts on first use and exits when idle.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tools">
+    <h2>Thirteen tools</h2>
+    <p class="sub">Everything above is an MCP call away from your agent.</p>
+    <div class="tools">
+      <div><code>timesheet_bridge_status</code><span>extension and open tab at a glance</span></div>
+      <div><code>timesheet_status</code><span>read the open weekly sheet</span></div>
+      <div><code>timesheet_preview</code><span>plan and diff, read-only</span></div>
+      <div><code>timesheet_fill</code><span>rebuild the draft, leave it unsaved</span></div>
+      <div><code>timesheet_projects</code><span>preloaded options or full-catalog search</span></div>
+      <div><code>timesheet_phases</code><span>exact phase options for a project</span></div>
+      <div><code>timesheet_history</code><span>saved timesheets, newest first</span></div>
+      <div><code>timesheet_read</code><span>one saved week, entries included</span></div>
+      <div><code>timesheet_audit</code><span>supplied entries vs. the saved sheet</span></div>
+      <div><code>timesheet_search</code><span>find how a label was booked before</span></div>
+      <div><code>timesheet_map</code><span>remember a label → project/phase</span></div>
+      <div><code>timesheet_mappings</code><span>list what the agent has remembered</span></div>
+      <div><code>timesheet_unmap</code><span>forget a mapping, with confirmation</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Unofficial community project. Not affiliated with Oracle, NetSuite, or SuiteProjects Pro.</span>
+    <span class="right"><a href="https://github.com/psampir/suiteprojects-timesheets-mcp">GitHub</a> · <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases">Releases</a></span>
+  </footer>
+</div>
+
+<script>
+  document.querySelectorAll("[data-os]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll("[data-os]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      document.querySelectorAll("[data-panel]").forEach((p) => {
+        p.classList.toggle("on", p.dataset.panel === button.dataset.os);
+      });
+    });
+  });
+  document.querySelectorAll(".copybtn").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const text = button.parentElement.innerText.replace(/^Copy\s*/, "").trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+        setTimeout(() => { button.textContent = "Copy"; }, 1600);
+      } catch {}
+    });
+  });
+</script>
+</body>
+</html>
