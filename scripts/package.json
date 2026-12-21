@@ -1,0 +1,11 @@
+{
+  "name": "suiteprojects-lab-scripts",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Development-only Playwright helpers for inspecting SuiteProjects Pro markup while maintaining extension selectors. Not part of the shipped binary.",
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "^1.65.1",
+    "tsx": "^4.23.15"
+  }
+}

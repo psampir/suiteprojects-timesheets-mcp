@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-21
+
+Initial public release: a single static Go binary (macOS/Linux/Windows,
+amd64/arm64) plus an embedded Chromium browser extension.
+
+### Added
+
+- **File-less entry workflow.** `timesheet_preview`, `timesheet_fill`, and
+  `timesheet_audit` accept entries directly (date, label, hours, optional JIRA
+  ID/project/phase/notes); the CLI supports `--stdin` and `--entries-file`.
+  Your agent collects entries however you work — dictated in chat, extracted
+  from your calendar/notes/other apps with its own tools — and the MCP maps,
+  previews, and fills. An optional JSON entries file can be configured as a
+  fallback source; no file is required.
+- **Safe draft fill.** `timesheet_fill` rebuilds the open weekly grid (clearing
+  existing rows first, including through the project picker's full-catalog
+  search for projects outside the preloaded dropdown), verifies the result
+  against the plan, and leaves the draft unsaved. There is no save or submit
+  path anywhere in the MCP, CLI, or extension; submitted/approved sheets are
+  refused.
+- **Preview and mapping.** Read-only preview with daily totals, unmapped
+  labels, missing hours, and conflicts against the open timesheet. Labels map
+  to an exact Client : Project, Phase, and JIRA ID; explicit project/phase on
+  an entry overrides mappings. `timesheet_projects` (incl. full-catalog search)
+  and `timesheet_phases` resolve exact option text.
+- **History, read-only.** `timesheet_history`, `timesheet_read`,
+  `timesheet_audit` (entries vs. saved timesheet: day totals, missing/extra
+  entries, hours and notes differences), and `timesheet_search` work through
+  temporary background tabs and never touch the open draft; month-boundary
+  split weeks are merged. When an entry is unmapped or ambiguous, the agent is
+  instructed to ask you before searching history for how similar labels were
+  booked, then confirm any candidate mapping with you.
+- **Local bridge, any tenant.** A token-gated loopback daemon (WebSocket 37421,
+  HTTP 37422) shared by all MCP sessions, plus a Chromium extension (Edge,
+  Chrome, Brave, Arc) that drives your signed-in tab. Standard
+  `*.netsuitesuiteprojectspro.com` tenants work automatically; any other
+  tenant origin can be granted from the extension popup. The extension is
+  embedded in the binary and extracted by `setup`.
+- **Setup and diagnostics.** `suiteprojects-timesheets setup` writes
+  `~/.suiteprojects-mcp/config.json` (entry source, site origin, week start
+  day), extracts the extension, and prints an MCP client snippet; `doctor`
+  checks config, source, mappings, week start, and the bridge/extension
+  connection with per-environment fixes.
+- **CLI.** `setup`, `doctor`, `bridge`, `status`, `preview`, `fill`, `parse`,
+  `projects`, `phases`, `map`, `mappings`, `unmap`, `history`, `read`, `audit`,
+  `search` — same binary as the MCP server (no arguments).
+- **Build it yourself:** `go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets`
+  (Go 1.24+), or `make dist` for cross-compiled binaries of all platforms.

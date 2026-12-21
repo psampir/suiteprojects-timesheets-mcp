@@ -1,0 +1,29 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Locally built Go binaries (release artifacts are built by CI)
+/suiteprojects-timesheets
+/suiteprojects-timesheets.exe
+/suiteprojects-timesheets-*
+
+# Local runtime data
+.mcp-data/
+screenshots/
+logs/
+mappings.json
+bridge-token
+
+# Browser profile (never commit)
+.edge-profile/
+
+# Local secrets and environment
+.env
+.env.*
+*.local
+*.pem
+
+# Test output
+coverage/
+.vitest/

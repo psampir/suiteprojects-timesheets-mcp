@@ -1,0 +1,248 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+// RunBridgeDaemon is the detached bridge daemon entry point (hidden
+// __bridge-daemon subcommand): owns the WebSocket bridge and the HTTP
+// control API on SUITEPROJECTS_DAEMON_PORT (default 37422).
+func RunBridgeDaemon() error {
+	config, err := loadConfig(nil)
+	if err != nil {
+		return err
+	}
+	initLogger(config)
+	bridge := NewBridgeServer(config)
+	if err := bridge.Start(); err != nil {
+		logData("bridge daemon could not start", map[string]any{"error": err.Error()})
+		return err
+	}
+	port := daemonPort()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
+		if !daemonAuthorized(r, bridge) {
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Unauthorized."})
+			return
+		}
+		writeJSON(w, http.StatusOK, bridge.Status())
+	})
+	mux.HandleFunc("/request", func(w http.ResponseWriter, r *http.Request) {
+		if !daemonAuthorized(r, bridge) {
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Unauthorized."})
+			return
+		}
+		var body struct {
+			Command   string          `json:"command"`
+			Payload   json.RawMessage `json:"payload"`
+			TimeoutMs int             `json:"timeoutMs"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		if len(raw) > 0 {
+			_ = json.Unmarshal(raw, &body)
+		}
+		if body.Command == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Missing command."})
+			return
+		}
+		timeout := time.Duration(body.TimeoutMs) * time.Millisecond
+		if timeout <= 0 {
+			timeout = 120 * time.Second
+		}
+		data, err := bridge.Request(body.Command, body.Payload, timeout)
+		if err != nil {
+			writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		var decoded any
+		if len(data) > 0 {
+			_ = json.Unmarshal(data, &decoded)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "data": decoded})
+	})
+	mux.HandleFunc("/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		if !daemonAuthorized(r, bridge) {
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Unauthorized."})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		go func() {
+			time.Sleep(200 * time.Millisecond)
+			stopAndExit(bridge, 0)
+		}()
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Unknown endpoint."})
+	})
+
+	server := &http.Server{Addr: fmt.Sprintf("127.0.0.1:%d", port), Handler: mux}
+	logData("bridge daemon listening", map[string]any{"httpPort": port, "wsPort": bridge.Port})
+
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		stopAndExit(bridge, 0)
+	}()
+
+	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		return err
+	}
+	return nil
+}
+
+func stopAndExit(bridge *BridgeServer, code int) {
+	_ = bridge.Stop()
+	os.Exit(code)
+}
+
+func daemonAuthorized(r *http.Request, bridge *BridgeServer) bool {
+	token := r.Header.Get("x-bridge-token")
+	if token == "" {
+		token = r.URL.Query().Get("token")
+	}
+	return sameToken(token, bridge.Token)
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	data, _ := json.Marshal(value)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(data)
+}
+
+type BridgeDaemonClient struct {
+	config *AppConfig
+	Token  string
+}
+
+func NewBridgeDaemonClient(config *AppConfig) *BridgeDaemonClient {
+	return &BridgeDaemonClient{config: config, Token: EnsureBridgeToken(config)}
+}
+
+func (c *BridgeDaemonClient) url(pathname string) string {
+	return fmt.Sprintf("http://127.0.0.1:%d%s", daemonPort(), pathname)
+}
+
+func (c *BridgeDaemonClient) Status() (BridgeStatus, error) {
+	var status BridgeStatus
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url("/status"), nil)
+	if err != nil {
+		return status, err
+	}
+	req.Header.Set("x-bridge-token", c.Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return status, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return status, fmt.Errorf("bridge daemon status failed (%d)", resp.StatusCode)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
+		return status, err
+	}
+	return status, nil
+}
+
+// Request sends a command through the daemon. When out is non-nil the data
+// payload is decoded into it; otherwise the raw payload is returned via out
+// as *json.RawMessage when provided.
+func (c *BridgeDaemonClient) Request(command string, payload any, timeoutMs int, out any) error {
+	if timeoutMs <= 0 {
+		timeoutMs = 120000
+	}
+	payloadJSON, err := marshalPayload(payload)
+	if err != nil {
+		return err
+	}
+	body, _ := json.Marshal(map[string]any{
+		"command":   command,
+		"payload":   payloadJSON,
+		"timeoutMs": timeoutMs,
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutMs+5000)*time.Millisecond)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url("/request"), bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-bridge-token", c.Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	var envelope struct {
+		OK    bool            `json:"ok"`
+		Data  json.RawMessage `json:"data"`
+		Error string          `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&envelope); err != nil {
+		return err
+	}
+	if resp.StatusCode != http.StatusOK || !envelope.OK {
+		if envelope.Error != "" {
+			return fmt.Errorf("%s", envelope.Error)
+		}
+		return fmt.Errorf("bridge daemon request failed (%d)", resp.StatusCode)
+	}
+	if out == nil {
+		return nil
+	}
+	switch target := out.(type) {
+	case *json.RawMessage:
+		*target = envelope.Data
+		return nil
+	default:
+		if len(envelope.Data) == 0 {
+			return nil
+		}
+		return json.Unmarshal(envelope.Data, out)
+	}
+}
+
+func EnsureDaemon(config *AppConfig) (*BridgeDaemonClient, error) {
+	client := NewBridgeDaemonClient(config)
+	if _, err := client.Status(); err == nil {
+		return client, nil
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, fmt.Errorf("could not locate the executable to start the bridge daemon: %w", err)
+	}
+	cmd := exec.Command(exe, "__bridge-daemon")
+	cmd.Env = os.Environ()
+	cmd.Dir = config.DataDir
+	cmd.SysProcAttr = detachSysProcAttr()
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("could not start the bridge daemon: %w", err)
+	}
+	// Detached: do not wait for the child.
+	_ = cmd.Process.Release()
+
+	var lastErr error
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := client.Status(); err == nil {
+			return client, nil
+		} else {
+			lastErr = err
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return nil, fmt.Errorf("could not start the bridge daemon: %v", lastErr)
+}

@@ -1,0 +1,117 @@
+name: Release
+
+# A tag is the release trigger. The tag must match the extension manifest
+# version; the workflow then runs the same checks as CI and attaches
+# cross-compiled binaries for all supported platforms, the browser
+# extension zip, and SHA256SUMS.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: vet + test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Verify the tag matches the extension manifest
+        run: |
+          python3 -c '
+          import json, os, sys
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          version = json.load(open("internal/extension/manifest.json"))["version"]
+          if tag != version:
+              print(f"Tag {tag} does not match extension manifest {version}")
+              sys.exit(1)
+          '
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+  build:
+    name: build (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: darwin
+            goarch: arm64
+          - goos: darwin
+            goarch: amd64
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: windows
+            goarch: amd64
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        run: |
+          ext=""
+          if [ "$GOOS" = "windows" ]; then ext=".exe"; fi
+          go build -trimpath -ldflags "-s -w" -o "suiteprojects-timesheets-$GOOS-$GOARCH$ext" ./cmd/suiteprojects-timesheets
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: suiteprojects-timesheets-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: suiteprojects-timesheets-${{ matrix.goos }}-${{ matrix.goarch }}*
+          if-no-files-found: error
+
+  release:
+    name: publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Download binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: suiteprojects-timesheets-*
+          merge-multiple: true
+
+      - name: Zip the browser extension
+        run: |
+          mkdir -p /tmp/extension-zip
+          cp -R internal/extension/. /tmp/extension-zip/
+          (cd /tmp/extension-zip && zip -r "$GITHUB_WORKSPACE/suiteprojects-extension.zip" .)
+
+      - name: Checksums
+        run: sha256sum suiteprojects-timesheets-* suiteprojects-extension.zip > SHA256SUMS
+
+      - name: Create the GitHub Release
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes ./suiteprojects-timesheets-* ./suiteprojects-extension.zip ./SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}

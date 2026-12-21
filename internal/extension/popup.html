@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>Timesheet Bridge</title>
+</head>
+<body>
+  <h1>Timesheet Bridge</h1>
+  <div id="status" class="status">Loading…</div>
+  <div id="tab" class="tab"></div>
+
+  <label>Port
+    <input id="port" type="number" min="1" max="65535" value="37421">
+  </label>
+  <label>Token
+    <input id="token" type="password" placeholder="Paste from timesheet_bridge_status" autocomplete="off" spellcheck="false">
+  </label>
+  <label>Your timesheet site (only for non-standard tenants)
+    <input id="siteUrl" type="text" placeholder="Paste the timesheet URL, e.g. https://your-tenant.example.com" autocomplete="off" spellcheck="false">
+  </label>
+  <div id="origins" class="tab"></div>
+
+  <div class="actions">
+    <button id="save" class="primary">Save &amp; Connect</button>
+    <button id="reconnect">Reconnect</button>
+  </div>
+
+  <p class="hint">
+    Open the SuiteProjects Pro weekly timesheet in your browser. Standard
+    *.netsuitesuiteprojectspro.com tenants work automatically; for any other
+    tenant host, paste its timesheet URL above and allow access. This extension only fills the draft;
+    it has no Save or Submit command. You review and submit on the website yourself.
+  </p>
+
+  <script src="popup.js"></script>
+</body>
+</html>

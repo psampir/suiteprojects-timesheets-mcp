@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "mappings": [
+    {
+      "label": "ACME-2103",
+      "clientProject": "Acme : Acme - Platform 2026",
+      "phase": "Platform Engineer",
+      "jiraId": "ACME-2103",
+      "source": "learned"
+    },
+    {
+      "label": "Internal - K8s course",
+      "clientProject": "Acme : Acme - Internal",
+      "phase": "Internal activities",
+      "jiraId": "",
+      "notes": "K8s course",
+      "source": "manual"
+    }
+  ]
+}
