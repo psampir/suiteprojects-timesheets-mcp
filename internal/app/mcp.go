@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const serverVersion = "0.2.0"
+const serverVersion = "0.3.0"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +
@@ -162,6 +162,21 @@ func formatTimesheet(info TimesheetInfo) string {
 		lines = append(lines, "No entries.")
 	}
 	return strings.Join(lines, "\n")
+}
+
+func formatOpenWeeksList(info TimesheetInfo) string {
+	if len(info.OpenWeeks) == 0 {
+		return "No open timesheets were found on the list."
+	}
+	lines := []string{}
+	for _, week := range info.OpenWeeks {
+		lines = append(lines, fmt.Sprintf("- %s → %s · %s · %s · id %s", week.Start, week.End, week.Title, fmtHours(week.Hours), week.TimesheetID))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func listPageMessage(info TimesheetInfo) string {
+	return "The open tab is the timesheets list, not a weekly grid. Open one of these timesheets:\n" + formatOpenWeeksList(info)
 }
 
 func bridgeRead(client *BridgeDaemonClient) (TimesheetInfo, error) {
@@ -335,6 +350,9 @@ func mcpTools() []mcpTool {
 					return errResult(err)
 				}
 				if !info.Found {
+					if info.PageKind == "list" {
+						return fail(listPageMessage(info))
+					}
 					return fail("The bridge is connected, but the open tab is not the weekly timesheet grid.")
 				}
 				weekArg := argString(args, "week")
@@ -392,6 +410,8 @@ func mcpTools() []mcpTool {
 					info, err := bridgeRead(daemonClient)
 					if err != nil {
 						bridgeNote = err.Error()
+					} else if info.PageKind == "list" {
+						bridgeNote = listPageMessage(info)
 					} else if info.PeriodStart != nil && *info.PeriodStart == weekStart {
 						timesheet = &info
 					} else {
@@ -716,6 +736,9 @@ func mcpTools() []mcpTool {
 					return errResult(err)
 				}
 				if !info.Found {
+					if info.PageKind == "list" {
+						return fail(listPageMessage(info))
+					}
 					return fail("The open browser tab is not the weekly timesheet grid. Open the timesheet first.")
 				}
 				if info.PeriodStart == nil || *info.PeriodStart != weekStart {

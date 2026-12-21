@@ -213,6 +213,12 @@ func cmdStatus(f flags) error {
 		if err != nil {
 			return err
 		}
+		if !info.Found {
+			if info.PageKind == "list" {
+				return fmt.Errorf("%s", listPageMessage(info))
+			}
+			return fmt.Errorf("the open tab is not the weekly timesheet grid")
+		}
 		weekStart := ""
 		if rawWeek != "" {
 			parsed, err := parseWeekArg(rawWeek)

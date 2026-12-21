@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-21
+
+### Added
+
+- **Timesheet-list awareness.** When the open tab is the timesheets list
+  (`action=paint`) instead of a weekly grid, reads now report the list page
+  structurally, and `timesheet_status` (MCP and CLI) answers with the open
+  weeks parsed from the list — id, period, and hours — instead of a generic
+  grid error. `timesheet_preview` surfaces the same guidance; `fill` still
+  refuses until a grid is open.
+- **History from the list tab.** History commands (`timesheet_history`,
+  `timesheet_read`, `timesheet_audit`, `timesheet_search`) now anchor on the
+  timesheets list tab when no weekly grid is open, instead of requiring one.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

@@ -91,8 +91,20 @@ type TimesheetInfo struct {
 	Status      *string          `json:"status"`
 	TotalHours  float64          `json:"totalHours"`
 	Found       bool             `json:"found"`
+	PageKind    string           `json:"pageKind,omitempty"`
+	OpenWeeks   []OpenWeek       `json:"openWeeks,omitempty"`
 	URL         string           `json:"url"`
 	Entries     []TimesheetEntry `json:"entries"`
+}
+
+// OpenWeek is one open timesheet parsed from the timesheets list page.
+type OpenWeek struct {
+	TimesheetID string  `json:"timesheetId"`
+	Start       string  `json:"start"`
+	End         string  `json:"end"`
+	Hours       float64 `json:"hours"`
+	Title       string  `json:"title"`
+	URL         string  `json:"url"`
 }
 
 type PreviewDayTotal struct {

@@ -114,6 +114,24 @@ const fixtureHTML = [
   "</body></html>",
 ].join("\n");
 
+const listHTML = [
+  "<!doctype html><html><head><title>Timesheets - Open</title></head><body>",
+  '<a href="' + SITE + '/timesheet.pl?app=ta;action=paint;_timesheet_layout=open">Open</a>',
+  '<a href="' + SITE + '/timesheet.pl?app=ta;action=paint;_timesheet_layout=submitted">Submitted</a>',
+  '<a href="' + SITE + '/timesheet.pl?app=ta;action=paint;_timesheet_layout=all">All</a>',
+  "<table>",
+  '<tr class="list-row">' +
+    '<td data-name="sheetname"><a href="' + SITE + '/timesheet.pl?app=ta;layout=open;action=grid;timesheet_id=455159">Timesheet for 19-12-2026 to 25-12-2026</a></td>' +
+    '<td data-name="sheetdate">19-12-2026</td><td data-name="sheetuser">Smoke</td>' +
+    '<td data-name="sheettotal">0</td><td data-name="sheetstat">Open</td></tr>',
+  '<tr class="list-row">' +
+    '<td data-name="sheetname"><a href="' + SITE + '/timesheet.pl?app=ta;layout=approved;action=grid;timesheet_id=452930">Timesheet for 12-12-2026 to 18-12-2026</a></td>' +
+    '<td data-name="sheetdate">12-12-2026</td><td data-name="sheetuser">Smoke</td>' +
+    '<td data-name="sheettotal">32</td><td data-name="sheetstat">Submitted</td></tr>',
+  "</table>",
+  "</body></html>",
+].join("\n");
+
 let daemon = null;
 let context = null;
 const results = [];
@@ -179,9 +197,17 @@ try {
       "--load-extension=" + EXT_DIR,
     ],
   });
-  await context.route(SITE + "/**", (route) =>
-    route.fulfill({ status: 200, contentType: "text/html", body: fixtureHTML }),
-  );
+  const handleSiteRoute = (route) => {
+    const url = route.request().url();
+    const body = url.includes("action=paint") ? listHTML : fixtureHTML;
+    return route.fulfill({ status: 200, contentType: "text/html", body });
+  };
+  await context.route(SITE + "/**", handleSiteRoute);
+  // Tabs the extension itself creates (history temp tabs) are not covered by
+  // the context route; attach the same handler per page as targets appear.
+  context.on("page", (p) => {
+    p.route(SITE + "/**", handleSiteRoute).catch(() => {});
+  });
 
   let worker = context.serviceWorkers()[0];
   if (!worker) {
@@ -215,6 +241,28 @@ try {
   await popup.close();
 
   const page = await context.newPage();
+  // List-page awareness first (no grid tab open yet): read reports the list
+  // page with its open weeks, and history works anchored on the list tab.
+  await page.goto(SITE + "/timesheet.pl?app=ta;action=paint", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(800);
+  const listReadResp = await daemonRequest("read", {});
+  check("list page: read ok, found=false", listReadResp.ok === true && listReadResp.data?.found === false, JSON.stringify(listReadResp.data).slice(0, 200));
+  check(
+    "list page: pageKind=list with open week",
+    listReadResp.data?.pageKind === "list" &&
+      (listReadResp.data?.openWeeks ?? []).some((w) => w.timesheetId === "455159" && w.start === "2026-12-19"),
+    JSON.stringify(listReadResp.data?.openWeeks),
+  );
+  // History commands anchor on this list tab: listUrl resolves to itself
+  // (the temp-tab continuation is pre-existing flow, covered live; Playwright
+  // cannot intercept tabs the service worker itself creates).
+  const listUrlResp = await daemonRequest("listUrl", {});
+  check(
+    "listUrl resolves from list tab (history anchor)",
+    listUrlResp.ok === true && String(listUrlResp.data?.listUrl).includes("action=paint"),
+    String(JSON.stringify(listUrlResp.data ?? listUrlResp.error ?? listUrlResp)).slice(0, 300),
+  );
+
   await page.goto(SITE + "/timesheet.pl?action=grid&timesheet_id=451604", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(800);
 

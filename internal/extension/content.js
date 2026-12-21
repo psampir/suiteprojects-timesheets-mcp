@@ -215,7 +215,41 @@
 
   function readTimesheet() {
     if (!document.querySelector(GRID)) {
-      throw new Error("Open the weekly timesheet grid, not a report or the dashboard.");
+      // No grid on this page. If we are on the timesheets list, report that
+      // structurally (with the open weeks parsed from the list) instead of
+      // throwing, so callers can tell the user exactly what to open.
+      const isListPage =
+        /action=paint/i.test(location.href) ||
+        Boolean(document.querySelector("tr.list-row td[data-name='sheetname']"));
+      if (isListPage) {
+        const list = readTimesheetList();
+        const openWeeks = list.rows
+          .filter((row) => /^open$/i.test(row.status || ""))
+          .map((row) => ({
+            timesheetId: row.timesheetId,
+            start: row.start,
+            end: row.end,
+            hours: row.hours,
+            title: row.title,
+            url: row.reportUrl,
+          }));
+        return {
+          found: false,
+          pageKind: "list",
+          url: location.href,
+          title: document.title,
+          entries: [],
+          openWeeks,
+          totalRows: list.rows.length,
+        };
+      }
+      return {
+        found: false,
+        pageKind: "other",
+        url: location.href,
+        title: document.title,
+        entries: [],
+      };
     }
     const period = parsePeriod();
     const entries = readGridEntries(period.start);

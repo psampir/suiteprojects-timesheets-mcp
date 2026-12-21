@@ -18,6 +18,11 @@ exits after an idle timeout (default 10 minutes), so "not running yet" from
 daemon that idled out simply restarts on the next call (the extension
 reconnects within a few seconds).
 
+If the open tab is the **timesheets list** rather than a weekly grid,
+`timesheet_status` (and the CLI) answer with the open weeks parsed from the
+list (id, period, hours) — open one of those weeks to fill or preview a
+diff against it. History commands work from the list tab directly.
+
 If it still fails:
 
 - The tab URL must match a host allowed by the extension (standard `*.netsuitesuiteprojectspro.com`, or the site origin granted in the popup — see the popup's allowed-sites line).

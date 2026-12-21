@@ -265,21 +265,22 @@ async function waitForTabCommand(tabId, command, payload, predicate, timeoutMs, 
   throw new Error(`Timed out waiting for ${label} (${detail}).`);
 }
 
-async function historyGridTab() {
+async function historyAnchorTab() {
+  // Prefer an open weekly grid tab; fall back to the timesheets list tab,
+  // whose own URL is the list URL history commands start from.
   const tabs = await findTimesheetTabs();
-  const grid = tabs.filter(
-    (tab) => /timesheet\.pl/i.test(tab.url || "") && /action=grid/i.test(tab.url || ""),
-  );
-  grid.sort(
-    (a, b) =>
-      Number(Boolean(b.active)) - Number(Boolean(a.active)) ||
-      Number(b.lastAccessed || 0) - Number(a.lastAccessed || 0),
-  );
-  const tab = grid[0];
-  if (!tab || typeof tab.id !== "number") {
-    throw new Error("Open the SuiteProjects Pro weekly timesheet tab in your browser first.");
-  }
-  return tab;
+  const byRecency = (a, b) =>
+    Number(Boolean(b.active)) - Number(Boolean(a.active)) ||
+    Number(b.lastAccessed || 0) - Number(a.lastAccessed || 0);
+  const grid = tabs
+    .filter((tab) => /timesheet\.pl/i.test(tab.url || "") && /action=grid/i.test(tab.url || ""))
+    .sort(byRecency);
+  if (grid[0] && typeof grid[0].id === "number") return grid[0];
+  const list = tabs
+    .filter((tab) => /timesheet\.pl/i.test(tab.url || "") && /action=paint/i.test(tab.url || ""))
+    .sort(byRecency);
+  if (list[0] && typeof list[0].id === "number") return list[0];
+  throw new Error("Open the SuiteProjects Pro weekly timesheet or timesheets list tab in your browser first.");
 }
 
 async function openTempTab(url) {
@@ -323,8 +324,8 @@ function sameUrl(a, b) {
 }
 
 async function openTimesheetListTab() {
-  const grid = await historyGridTab();
-  const info = await tabCommand(grid.id, "listUrl");
+  const anchor = await historyAnchorTab();
+  const info = await tabCommand(anchor.id, "listUrl");
   const listUrl = info?.listUrl;
   if (!listUrl) throw new Error("The timesheet list URL was not found on the open timesheet tab.");
   const tabId = await openTempTab(listUrl);

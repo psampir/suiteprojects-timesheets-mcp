@@ -81,7 +81,8 @@ not expose them.
 
 `historyList`, `historyRead`, `historyReadMany`, and `historySearch` are handled
 by the background service worker. It reads the parent timesheets list URL from
-the open grid tab, opens a temporary inactive tab in the same window, navigates
+the open grid tab (or uses the timesheets list tab directly when no grid is
+open), opens a temporary inactive tab in the same window, navigates
 the list tabs/pager, opens each saved report URL, parses the report, and closes
 the temporary tab in a `finally` block. The open weekly draft tab is never
 navigated. Only saved reports with `action=report` are read; an `Open` current
