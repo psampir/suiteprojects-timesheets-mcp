@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <title>SuiteProjects Timesheets MCP</title>
-  <desc>Three entry rows beside a clock face: your entries, filled into the draft for you to submit.</desc>
+  <desc>Three entry rows flush with the left edge beside a clock face: your entries, filled into the draft for you to submit.</desc>
   <defs>
-    <linearGradient id="mark-blue" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="mark-teal" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#14B8A6"/>
       <stop offset="1" stop-color="#0F766E"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#mark-blue)"/>
-  <rect x="29" y="36" width="19" height="9" rx="4.5" fill="#99F6E4"/>
-  <rect x="29" y="59.5" width="13" height="9" rx="4.5" fill="#99F6E4"/>
-  <rect x="29" y="83" width="19" height="9" rx="4.5" fill="#99F6E4"/>
-  <circle cx="77" cy="64" r="34" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-width="9"/>
-  <path d="M77 45v19l13 8" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#mark-teal)"/>
+  <g fill="#99F6E4">
+    <path d="M8 36H41.5A4.5 4.5 0 0 1 46 40.5A4.5 4.5 0 0 1 41.5 45H8Z"/>
+    <path d="M8 59.5H35.5A4.5 4.5 0 0 1 40 64A4.5 4.5 0 0 1 35.5 68.5H8Z"/>
+    <path d="M8 83H41.5A4.5 4.5 0 0 1 46 87.5A4.5 4.5 0 0 1 41.5 92H8Z"/>
+  </g>
+  <circle cx="82" cy="64" r="31" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-width="9"/>
+  <path d="M82 47v17l12 7" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

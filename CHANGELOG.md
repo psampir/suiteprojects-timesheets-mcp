@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [0.3.4] - 2026-12-21
 
+### Changed
+
+- **Logo entry rows now run flush to the tile's left edge.** The three
+  rows keep their right alignment, the clock shifted slightly right and
+  shrank a touch; updated across the README/site artwork, favicon, mock
+  screenshot brand, and regenerated extension icons.
+
 ### Fixed
 
 - **Bridge starts reliably on a fresh install.** `timesheet_bridge_status`
