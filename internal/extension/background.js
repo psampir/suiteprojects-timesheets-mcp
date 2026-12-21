@@ -666,6 +666,43 @@ async function runInTab(command, payload) {
       continue;
     }
     if (!response.ok) throw new Error(response.error || "Timesheet command failed.");
+    if (
+      command === "read" &&
+      response.data?.pageKind === "list" &&
+      !(response.data.openWeeks || []).length &&
+      response.data.tabs?.Open
+    ) {
+      // The visible list page may be paging through older weeks (no Open rows
+      // on it). Enrich from a temporary tab on the Open layout, like history
+      // does, and close it afterwards. Best-effort: keep the plain list
+      // response when anything goes wrong.
+      try {
+        const tempTabId = await openTempTab(response.data.tabs.Open);
+        try {
+          const state = await waitForTabCommand(
+            tempTabId,
+            "listRead",
+            {},
+            (s) => Boolean(s?.tabs && Object.keys(s.tabs).length > 0),
+            25000,
+            "the timesheet list",
+          );
+          const openWeeks = (state?.rows || [])
+            .filter((row) => /^open$/i.test(row.status || ""))
+            .map((row) => ({
+              timesheetId: row.timesheetId,
+              start: row.start,
+              end: row.end,
+              hours: row.hours,
+              title: row.title,
+              url: row.reportUrl,
+            }));
+          if (openWeeks.length) response.data = { ...response.data, openWeeks };
+        } finally {
+          await closeTempTab(tempTabId);
+        }
+      } catch {}
+    }
     return response.data;
   }
   throw lastError || new Error("No SuiteProjects Pro tab responded. Reload the timesheet tab.");

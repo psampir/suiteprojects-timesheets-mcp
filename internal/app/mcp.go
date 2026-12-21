@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const serverVersion = "0.3.0"
+const serverVersion = "0.3.1"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +
@@ -176,6 +176,9 @@ func formatOpenWeeksList(info TimesheetInfo) string {
 }
 
 func listPageMessage(info TimesheetInfo) string {
+	if len(info.OpenWeeks) == 0 {
+		return "The open tab is the timesheets list, not a weekly grid, and no open timesheets were found on it. Switch the list to its Open tab or open a weekly timesheet directly."
+	}
 	return "The open tab is the timesheets list, not a weekly grid. Open one of these timesheets:\n" + formatOpenWeeksList(info)
 }
 

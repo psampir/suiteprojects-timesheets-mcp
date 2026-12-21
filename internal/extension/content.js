@@ -241,6 +241,7 @@
           entries: [],
           openWeeks,
           totalRows: list.rows.length,
+          tabs: list.tabs,
         };
       }
       return {

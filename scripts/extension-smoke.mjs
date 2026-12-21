@@ -121,13 +121,28 @@ const listHTML = [
   '<a href="' + SITE + '/timesheet.pl?app=ta;action=paint;_timesheet_layout=all">All</a>',
   "<table>",
   '<tr class="list-row">' +
-    '<td data-name="sheetname"><a href="' + SITE + '/timesheet.pl?app=ta;layout=open;action=grid;timesheet_id=455159">Timesheet for 19-12-2026 to 25-12-2026</a></td>' +
-    '<td data-name="sheetdate">19-12-2026</td><td data-name="sheetuser">Smoke</td>' +
-    '<td data-name="sheettotal">0</td><td data-name="sheetstat">Open</td></tr>',
-  '<tr class="list-row">' +
     '<td data-name="sheetname"><a href="' + SITE + '/timesheet.pl?app=ta;layout=approved;action=grid;timesheet_id=452930">Timesheet for 12-12-2026 to 18-12-2026</a></td>' +
     '<td data-name="sheetdate">12-12-2026</td><td data-name="sheetuser">Smoke</td>' +
     '<td data-name="sheettotal">32</td><td data-name="sheetstat">Submitted</td></tr>',
+  '<tr class="list-row">' +
+    '<td data-name="sheetname"><a href="' + SITE + '/timesheet.pl?app=ta;layout=approved;action=grid;timesheet_id=100001">Timesheet for 26-08-2023 to 01-09-2023</a></td>' +
+    '<td data-name="sheetdate">26-08-2023</td><td data-name="sheetuser">Smoke</td>' +
+    '<td data-name="sheettotal">8</td><td data-name="sheetstat">Approved</td></tr>',
+  "</table>",
+  "</body></html>",
+].join("\n");
+
+// The Open-layout view (what the background opens in a temp tab to enrich
+// openWeeks when the visible list page has none on it).
+const listOpenHTML = [
+  "<!doctype html><html><head><title>Timesheets - Open</title></head><body>",
+  '<a href="' + SITE + '/timesheet.pl?app=ta;action=paint;_timesheet_layout=open">Open</a>',
+  '<a href="' + SITE + '/timesheet.pl?app=ta;action=paint;_timesheet_layout=all">All</a>',
+  "<table>",
+  '<tr class="list-row">' +
+    '<td data-name="sheetname"><a href="' + SITE + '/timesheet.pl?app=ta;layout=open;action=grid;timesheet_id=455159">Timesheet for 19-12-2026 to 25-12-2026</a></td>' +
+    '<td data-name="sheetdate">19-12-2026</td><td data-name="sheetuser">Smoke</td>' +
+    '<td data-name="sheettotal">0</td><td data-name="sheetstat">Open</td></tr>',
   "</table>",
   "</body></html>",
 ].join("\n");
@@ -199,7 +214,11 @@ try {
   });
   const handleSiteRoute = (route) => {
     const url = route.request().url();
-    const body = url.includes("action=paint") ? listHTML : fixtureHTML;
+    const body = url.includes("_timesheet_layout=open")
+      ? listOpenHTML
+      : url.includes("action=paint")
+        ? listHTML
+        : fixtureHTML;
     return route.fulfill({ status: 200, contentType: "text/html", body });
   };
   await context.route(SITE + "/**", handleSiteRoute);
@@ -247,11 +266,17 @@ try {
   await page.waitForTimeout(800);
   const listReadResp = await daemonRequest("read", {});
   check("list page: read ok, found=false", listReadResp.ok === true && listReadResp.data?.found === false, JSON.stringify(listReadResp.data).slice(0, 200));
+  // First list page has no Open rows; the background enriches openWeeks from
+  // a temp tab on the Open layout in a real browser. Playwright cannot
+  // intercept service-worker-created tabs, so here we assert the contract
+  // that enables enrichment: pageKind=list plus tabs.Open in the response.
+  // (The first check above may take a while when enrichment times out
+  // against the unintercepted temp tab.)
   check(
-    "list page: pageKind=list with open week",
+    "list page: pageKind=list with Open-layout tab link",
     listReadResp.data?.pageKind === "list" &&
-      (listReadResp.data?.openWeeks ?? []).some((w) => w.timesheetId === "455159" && w.start === "2026-12-19"),
-    JSON.stringify(listReadResp.data?.openWeeks),
+      String(listReadResp.data?.tabs?.Open ?? "").includes("_timesheet_layout=open"),
+    JSON.stringify(listReadResp.data?.tabs),
   );
   // History commands anchor on this list tab: listUrl resolves to itself
   // (the temp-tab continuation is pre-existing flow, covered live; Playwright

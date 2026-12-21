@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-21
+
+### Fixed
+
+- List-page reads now enrich `openWeeks` from a temporary tab on the list's
+  Open layout when the visible list page itself shows no Open rows (e.g. it
+  is paged to older weeks), so `timesheet_status` lists the currently open
+  weeks instead of reporting none found.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
