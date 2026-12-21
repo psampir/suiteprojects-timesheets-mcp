@@ -1,3 +1,24 @@
+# Screenshots
+
+Product screenshots for the README, generated without any real account data:
+
+```sh
+# from the repository root:
+make build
+cd scripts
+npm install
+node screenshots-fixture.mjs   # offline mock grid (default path)
+```
+
+`screenshots-fixture.mjs` drives the real extension against a polished
+fixture page at a fake tenant hostname and writes `docs/images/grid-before.png`,
+`grid-filled.png`, and `grid-dialog.png` (demo data: Acme/Globex, current
+week). Popup captures (`popup-light.png`, `popup-dark.png`) come from
+`screenshots.mjs`, which instead opens your real tenant in an isolated
+profile (`SUITEPROJECTS_BASE_URL=…`, you sign in yourself) and replaces
+visible company/user/project/phase names with generic values before
+capturing — use it only if you want pixel-real surroundings.
+
 # Extension smoke test
 
 Offline end-to-end check of the real extension against the real Go bridge

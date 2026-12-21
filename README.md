@@ -27,6 +27,21 @@ An unofficial MCP server that fills **NetSuite SuiteProjects Pro (formerly OpenA
 - Removes trailing empty draft rows, so the grid does not grow every week.
 - Stops at the draft. There is no save or submit path in the MCP, the CLI, or the extension.
 
+## Screenshots
+
+Demo data (Acme/Globex) — popup and banner are the real extension UI; the grid page is a mock at a fake tenant hostname.
+
+<p>
+  <img src="docs/images/popup-light.png" width="300" alt="Extension popup connected, light theme">
+  <img src="docs/images/popup-dark.png" width="300" alt="Extension popup connected, dark theme">
+</p>
+
+<img src="docs/images/grid-filled.png" width="720" alt="Weekly grid after fill: teal banner and highlighted filled cell">
+
+<p>
+  <img src="docs/images/grid-dialog.png" width="420" alt="Time-entry dialog with JIRA ID and notes">
+</p>
+
 ## How it works
 
 ```mermaid
@@ -269,7 +284,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.3.1. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.3.2. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const serverVersion = "0.3.1"
+const serverVersion = "0.3.2"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +

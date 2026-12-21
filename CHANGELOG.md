@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-21
+
+### Changed
+
+- **Visual refresh (teal friendly).** The extension popup is redesigned
+  around the project mark: status pill with dot, compact fields, and a
+  light/dark palette that follows the OS color scheme automatically. The
+  on-page draft banner is now a teal confirmation card ("Your agent filled
+  this draft") and filled cells use a teal highlight that stays legible on
+  both light and dark page themes. No behavior or protocol changes.
+
 ## [0.3.1] - 2026-12-21
 
 ### Fixed

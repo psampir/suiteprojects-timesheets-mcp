@@ -1219,20 +1219,26 @@
     style.id = STYLE_ID;
     style.textContent = `
       .ai-timesheet-filled {
-        outline: 2px solid #f59e0b !important;
+        outline: 2px solid #14b8a6 !important;
         outline-offset: 1px !important;
-        background-color: #fff7ed !important;
+        background-color: rgba(13, 148, 136, 0.12) !important;
       }
       #${BANNER_ID} {
-        position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-        z-index: 2147483647; background: #fff7ed; color: #7c2d12;
-        border: 1px solid #f59e0b; border-radius: 8px;
-        padding: 8px 34px 8px 12px; font: 13px/1.4 system-ui, sans-serif;
-        box-shadow: 0 4px 14px rgba(0,0,0,.15); max-width: 90vw;
+        position: fixed; top: 12px; right: 12px;
+        z-index: 2147483647; background: #f0fdfa; color: #134e4a;
+        border: 1px solid #99f6e4; border-left: 6px solid #0f766e; border-radius: 12px;
+        padding: 12px 38px 12px 46px; font: 13px/1.45 system-ui, sans-serif;
+        box-shadow: 0 10px 30px rgba(6, 60, 50, 0.18); max-width: min(420px, 90vw);
+      }
+      #${BANNER_ID} .ai-banner-icon {
+        position: absolute; left: 12px; top: 12px; width: 24px; height: 24px;
+        border-radius: 50%; background: #0f766e; color: #ffffff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px; font-weight: 700; line-height: 1;
       }
       #${BANNER_ID} button {
-        position: absolute; right: 4px; top: 2px; border: 0; background: transparent;
-        font-size: 18px; cursor: pointer; color: #7c2d12;
+        position: absolute; right: 6px; top: 4px; border: 0; background: transparent;
+        font-size: 18px; line-height: 1; padding: 4px; cursor: pointer; color: #0f766e;
       }
     `;
     document.head.appendChild(style);
@@ -1243,8 +1249,10 @@
     if (document.getElementById(BANNER_ID)) return;
     const banner = document.createElement("div");
     banner.id = BANNER_ID;
-    banner.textContent =
-      "AI-rebuilt draft — existing rows were cleared and replaced from the note. Review the highlighted cells, then click Save & Submit yourself. Nothing has been saved yet.";
+    banner.innerHTML =
+      '<span class="ai-banner-icon" aria-hidden="true">✓</span>' +
+      "<span><strong>Your agent filled this draft.</strong><br>" +
+      "Review the highlighted cells, then click Save &amp; Submit yourself. Nothing has been saved yet.</span>";
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "×";
