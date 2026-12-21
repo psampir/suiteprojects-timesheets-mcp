@@ -91,6 +91,29 @@ suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extr
 
 `setup` writes the config, extracts the embedded browser extension to `~/.suiteprojects-mcp/extension`, and prints a ready-to-paste MCP snippet with this binary's path. Then load the extension (below) and verify with `suiteprojects-timesheets doctor`.
 
+### Or let your agent do the setup
+
+Copy this prompt into your AI assistant (the client you already use). It downloads the right binary, verifies its checksum, installs it, runs setup, and adds the server to its own client config — the only manual steps left for you are loading the browser extension and restarting the client:
+
+```text
+Set up the SuiteProjects Timesheets MCP server on this machine.
+
+1. Go to https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest and download the binary matching this OS/architecture:
+   - macOS Apple Silicon: suiteprojects-timesheets-darwin-arm64
+   - macOS Intel: suiteprojects-timesheets-darwin-amd64
+   - Linux x86_64: suiteprojects-timesheets-linux-amd64
+   - Linux ARM64: suiteprojects-timesheets-linux-arm64
+   - Windows x86_64: suiteprojects-timesheets-windows-amd64.exe
+   Also download SHA256SUMS and verify the binary (sha256sum -c SHA256SUMS) before running it. If verification fails, stop and tell me.
+2. Install it to a stable per-user location (macOS/Linux: ~/.local/bin/suiteprojects-timesheets, chmod +x; Windows: %LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe). Do not leave it in Downloads.
+3. Run: suiteprojects-timesheets setup
+   It writes ~/.suiteprojects-mcp/config.json, extracts the browser extension, and prints an MCP client snippet with the correct absolute path.
+4. Add this server to YOUR OWN MCP client configuration (the client you are running in now), using the snippet from step 3 and your client's correct format (e.g. OpenCode uses mcp.servers with command as an array). Show me the exact config entry before writing it.
+5. Tell me to: (a) load the extracted extension folder printed by setup as an unpacked extension in my browser (edge://extensions or chrome://extensions, Developer mode), (b) open my weekly timesheet tab, and (c) restart/reconnect this client so the new MCP server loads.
+6. After I confirm those steps, verify with: suiteprojects-timesheets doctor
+   and report anything that still needs my manual action. Do not click Save or Save & Submit anywhere.
+```
+
 ## Set up the browser extension
 
 1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`) — or the `internal/extension/` folder from this repository / the release zip.
