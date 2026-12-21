@@ -96,6 +96,7 @@
   }
   .step h3 { margin: 0 0 6px; font-size: 16px; }
   .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .step img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
   code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
   .tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
   .tabs button {
@@ -143,7 +144,59 @@
     .tools div { flex-direction: column; gap: 2px; }
     header nav { gap: 14px; }
   }
+  /* Scroll reveals (only hidden when JS is available to reveal them) */
+  .js .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; transition-delay: var(--d, 0s); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  .ba-wrap { flex: 1 1 520px; max-width: 640px; }
+  /* Before/after slider */
+  .ba { position: relative; aspect-ratio: 1600 / 1000; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); touch-action: pan-y; }
+  .ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ba-top { clip-path: inset(0 100% 0 0); }
+  .ba-handle {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--accent);
+    transform: translateX(-1px); pointer-events: none;
+  }
+  .ba-handle span {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800;
+    box-shadow: 0 2px 10px rgba(0,0,0,.25); letter-spacing: -2px;
+  }
+  .ba input[type="range"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none;
+  }
+  .ba input[type="range"]:focus-visible ~ .ba-handle span { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .ba-controls { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; }
+  .ba-controls button {
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 7px 16px;
+  }
+  .ba-state { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .entry-list { list-style: none; max-width: 640px; margin: 20px auto 0; padding: 0; }
+  .entry-item {
+    display: flex; gap: 12px; align-items: baseline; padding: 8px 10px;
+    border-bottom: 1px solid var(--line); font-size: 14px;
+    opacity: .25; transform: translateY(6px); transition: opacity .45s ease, transform .45s ease;
+  }
+  .entry-item.lit { opacity: 1; transform: none; }
+  .entry-item .when { color: var(--muted); flex: none; width: 104px; }
+  .entry-item .what { flex: 1; min-width: 0; }
+  .entry-item code { color: var(--accent); font-weight: 700; flex: none; }
+  .entry-item .hrs { font-weight: 800; flex: none; }
+  @media (max-width: 680px) {
+    .entry-item { flex-wrap: wrap; row-gap: 2px; }
+    .entry-item .when { width: auto; }
+    .entry-item code { margin-left: auto; }
+    .entry-item .what { order: 5; flex: 1 1 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .entry-item { opacity: 1 !important; transform: none !important; transition: none !important; }
+  }
 </style>
+<script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
 <div class="wrap">
@@ -186,36 +239,59 @@
           <img src="images/popup-light.png" alt="Extension popup, connected">
         </picture>
       </figure>
-      <figure class="shot grid" style="margin:0">
-        <img src="images/grid-filled.png" alt="Weekly grid after fill: banner and highlighted cells">
+      <figure class="ba-wrap" style="margin:0" id="baFigure">
+        <div class="ba" id="baSlider">
+          <img src="images/grid-before.png" alt="Weekly grid before the fill: draft rows are mostly empty">
+          <img class="ba-top" id="baTop" src="images/grid-filled.png" alt="" aria-hidden="true">
+          <input type="range" id="baRange" min="0" max="100" step="0.1" value="0" aria-label="Compare the weekly grid before and after the fill. Drag to reveal the filled draft.">
+          <div class="ba-handle" id="baHandle" aria-hidden="true"><span><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M6 1L1 6l5 5M12 1l5 5-5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        </div>
+        <div class="ba-controls">
+          <button type="button" id="baReplay">Replay the fill</button>
+          <span class="ba-state" id="baState" aria-live="polite">Before</span>
+        </div>
       </figure>
     </div>
-    <p class="cap">Demo data (Acme/Globex/Initech) on a mock tenant page. Popup, banner, and cell highlighting are the real extension UI.</p>
+
+    <ul class="entry-list" id="entryList" aria-label="Demo entries filled into the draft, each with its JIRA ID">
+      <li class="entry-item" data-at="58"><span class="when">Sun 20 Dec</span><span class="what">Stark : Stark - Industries 2026 · Internal activities</span><code>STA-DEMO-6</code><span class="hrs">1h</span></li>
+      <li class="entry-item" data-at="66"><span class="when">Mon 21 Dec</span><span class="what">Acme : Acme - Platform 2026 · Platform Engineer</span><code>ACME-DEMO-1</code><span class="hrs">3h</span></li>
+      <li class="entry-item" data-at="73"><span class="when">Tue 22 Dec</span><span class="what">Acme : Acme - Platform 2026 · Platform Engineer</span><code>ACME-DEMO-1</code><span class="hrs">2h</span></li>
+      <li class="entry-item" data-at="74"><span class="when">Tue 22 Dec</span><span class="what">Umbrella : Umbrella - Cloud 2026 · Project management</span><code>UMB-DEMO-4</code><span class="hrs">1h</span></li>
+      <li class="entry-item" data-at="80"><span class="when">Wed 23 Dec</span><span class="what">Globex : Globex - Internal · Internal activities</span><code>GLO-DEMO-2</code><span class="hrs">4h</span></li>
+      <li class="entry-item" data-at="86"><span class="when">Thu 24 Dec</span><span class="what">Initech : Initech - Support 2026 · Support</span><code>INI-DEMO-3</code><span class="hrs">1h</span></li>
+      <li class="entry-item" data-at="87"><span class="when">Thu 24 Dec</span><span class="what">Wayne : Wayne - R&amp;D 2026 · Support</span><code>WAY-DEMO-7</code><span class="hrs">2h</span></li>
+      <li class="entry-item" data-at="92"><span class="when">Fri 25 Dec</span><span class="what">Globex : Globex - Internal · Internal activities</span><code>GLO-DEMO-2</code><span class="hrs">2h</span></li>
+      <li class="entry-item" data-at="93"><span class="when">Fri 25 Dec</span><span class="what">Hooli : Hooli - Search 2026 · Platform Engineer</span><code>HOO-DEMO-5</code><span class="hrs">2h</span></li>
+    </ul>
+
+    <p class="cap">Drag the handle on the grid to compare before and after. Demo data (Acme/Globex/Initech) on a mock tenant page. Popup, banner, and cell highlighting are the real extension UI.</p>
   </div>
 
   <section id="how">
     <h2>How it works</h2>
     <p class="sub">You talk to your agent. The agent talks to this MCP server. A small browser extension does the typing.</p>
     <div class="steps">
-      <div class="step">
+      <div class="step reveal">
         <span class="n">1 · entries</span>
         <h3>Give the agent your hours</h3>
         <p>Dictated in chat, extracted from your calendar or notes, or passed as a structured list. No file format required.</p>
       </div>
-      <div class="step">
+      <div class="step reveal" style="--d:.08s">
         <span class="n">2 · preview</span>
         <h3>Review before anything changes</h3>
         <p>The agent maps labels to exact projects and phases and shows a diff against the open sheet. Unsure how something was booked before? It asks before searching your history.</p>
       </div>
-      <div class="step">
+      <div class="step reveal" style="--d:.16s">
         <span class="n">3 · draft</span>
         <h3>You submit, always</h3>
-        <p>The extension fills the draft grid and highlights what changed. There is no save or submit path in the tool. The last click is yours.</p>
+        <p>The extension fills the draft grid and highlights what changed. Each entry can carry its own JIRA ID and notes. There is no save or submit path in the tool. The last click is yours.</p>
+        <img src="images/grid-dialog.png" alt="Time-entry dialog over the filled grid, with JIRA ID ACME-DEMO-1 and a notes field">
       </div>
     </div>
   </section>
 
-  <section id="install">
+  <section id="install" class="reveal">
     <h2>Install</h2>
     <p class="sub">One static binary, nothing else to install. Put it somewhere stable, run <code>setup</code> once, then point your MCP client at it.</p>
     <div class="tabs" role="tablist" aria-label="Platform">
@@ -283,7 +359,7 @@
     <p class="sub" style="margin-top:18px">Prefer to build it yourself? <code>go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets</code> (Go 1.24+). Details in the <a href="https://github.com/psampir/suiteprojects-timesheets-mcp#development">README</a>.</p>
   </section>
 
-  <section id="safety">
+  <section id="safety" class="reveal">
     <h2>Built to stop at the draft</h2>
     <div class="safety">
       <ul>
@@ -295,7 +371,7 @@
     </div>
   </section>
 
-  <section id="tools">
+  <section id="tools" class="reveal">
     <h2>Thirteen tools</h2>
     <p class="sub">Everything above is an MCP call away from your agent.</p>
     <div class="tools">
@@ -340,6 +416,91 @@
       } catch {}
     });
   });
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Scroll reveals
+  const revealEls = document.querySelectorAll(".reveal");
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    revealEls.forEach((el) => el.classList.add("in"));
+  } else {
+    const revealObs = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          revealObs.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+    revealEls.forEach((el) => revealObs.observe(el));
+  }
+
+  // Before/after slider: empty grid wipes into the filled draft.
+  const baRange = document.getElementById("baRange");
+  const baTop = document.getElementById("baTop");
+  const baHandle = document.getElementById("baHandle");
+  const baState = document.getElementById("baState");
+  const baReplay = document.getElementById("baReplay");
+  const baFigure = document.getElementById("baFigure");
+  const entryItems = Array.from(document.querySelectorAll(".entry-item"));
+  let baAnim = null;
+  let baTouched = false;
+
+  function setBA(value) {
+    const pct = Math.max(0, Math.min(100, value));
+    baTop.style.clipPath = "inset(0 " + (100 - pct) + "% 0 0)";
+    baHandle.style.left = pct + "%";
+    baRange.value = pct;
+    baRange.setAttribute("aria-valuetext",
+      pct === 0 ? "Before the fill" :
+      pct >= 100 ? "After the fill: draft filled, nothing saved" : "Mid fill");
+    for (const item of entryItems) {
+      item.classList.toggle("lit", Number(item.dataset.at) <= pct);
+    }
+    baState.textContent =
+      pct === 0 ? "Before" :
+      pct >= 100 ? "After: draft filled, nothing saved yet" : "Filling the draft";
+  }
+
+  function animateBA() {
+    if (reducedMotion) { setBA(100); return; }
+    if (baAnim) cancelAnimationFrame(baAnim);
+    const start = performance.now();
+    const duration = 2800;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setBA(eased * 100);
+      if (t < 1) { baAnim = requestAnimationFrame(tick); }
+      else { baAnim = null; }
+    };
+    baAnim = requestAnimationFrame(tick);
+  }
+
+  baRange.addEventListener("input", () => {
+    baTouched = true;
+    if (baAnim) { cancelAnimationFrame(baAnim); baAnim = null; }
+    setBA(parseFloat(baRange.value));
+  });
+  baReplay.addEventListener("click", () => {
+    baTouched = true;
+    setBA(0);
+    animateBA();
+  });
+
+  if (reducedMotion) {
+    setBA(100);
+  } else if (baFigure && "IntersectionObserver" in window) {
+    const baObs = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          if (!baTouched) animateBA();
+          baObs.disconnect();
+        }
+      }
+    }, { threshold: 0.35 });
+    baObs.observe(baFigure);
+  }
 </script>
 </body>
 </html>
