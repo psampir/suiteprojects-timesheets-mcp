@@ -215,7 +215,7 @@ const mockHTML = [
     rowHTML(5, "globex"),
     rowHTML(6, "initech"),
     rowHTML(7, "acme"),
-    ...Array.from({ length: 12 }, (_, i) => rowHTML(8 + i, null)),
+    ...Array.from({ length: 3 }, (_, i) => rowHTML(8 + i, null)),
   ].join(""),
   '<tr class="total-row"><td colspan="5">Total</td><td colspan="14"></td></tr>',
   "</tbody></table>",
@@ -229,6 +229,10 @@ const mockHTML = [
   '<button type="button" class="dialogOkButton">OK</button>',
   "</div>",
   "<script>",
+  "document.addEventListener('change', function (e) {",
+  "  var sel = e.target.closest && e.target.closest('select[id^=\"ts_c1_r\"]');",
+  "  if (sel) { var row = sel.closest('tr'); if (row) row.classList.remove('empty-row'); }",
+  "});",
   "document.addEventListener('click', function (e) {",
   "  var del = e.target.closest('.timesheetDeleteRowsLink');",
   "  if (del) {",
@@ -236,7 +240,7 @@ const mockHTML = [
   "    var tip = document.createElement('div'); tip.className = 'tooltip';",
   "    tip.innerHTML = '<a class=\"timesheetDeleteYes\" href=\"#\">Delete</a>';",
   "    document.body.appendChild(tip);",
-  "    tip.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); tr.remove(); tip.remove(); });",
+  "    tip.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); tr.style.display = 'none'; tip.remove(); });",
   "    return;",
   "  }",
   "  var notes = e.target.closest('[id^=\"ts_notes_\"]');",
@@ -341,16 +345,15 @@ try {
   await page.screenshot({ path: path.join(IMAGES_DIR, "grid-before.png") });
   console.log("grid-before saved");
 
-  // Seven demo entries in distinct project/phase combinations (so each lands
-  // on its own row, like seven preselected rows in the before shot).
+  // Six demo entries in three project/phase groups (one row per group, like
+  // a real filled week): Acme Mon+Tue, Globex Wed+Fri, Initech Sun+Thu.
   const demoEntries = [
     { date: week.days[2].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 3, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
-    { date: week.days[3].iso, clientProject: "Globex : Globex - Internal", phase: "Internal activities", hours: 2, jiraId: "GLO-DEMO-2", notes: "" },
-    { date: week.days[4].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 4, jiraId: "INI-DEMO-3", notes: "" },
-    { date: week.days[5].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Internal activities", hours: 1, jiraId: "ACME-DEMO-4", notes: "" },
-    { date: week.days[6].iso, clientProject: "Globex : Globex - Internal", phase: "Platform Engineer", hours: 2, jiraId: "GLO-DEMO-5", notes: "" },
-    { date: week.days[1].iso, clientProject: "Initech : Initech - Support 2026", phase: "Platform Engineer", hours: 1, jiraId: "INI-DEMO-6", notes: "" },
-    { date: week.days[3].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Support", hours: 2, jiraId: "ACME-DEMO-7", notes: "" },
+    { date: week.days[3].iso, clientProject: "Acme : Acme - Platform 2026", phase: "Platform Engineer", hours: 2, jiraId: "ACME-DEMO-1", notes: "Demo entry — not saved" },
+    { date: week.days[4].iso, clientProject: "Globex : Globex - Internal", phase: "Internal activities", hours: 4, jiraId: "GLO-DEMO-2", notes: "" },
+    { date: week.days[6].iso, clientProject: "Globex : Globex - Internal", phase: "Internal activities", hours: 2, jiraId: "GLO-DEMO-2", notes: "" },
+    { date: week.days[1].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 1, jiraId: "INI-DEMO-3", notes: "" },
+    { date: week.days[5].iso, clientProject: "Initech : Initech - Support 2026", phase: "Support", hours: 1, jiraId: "INI-DEMO-3", notes: "" },
   ];
   const fillResp = await daemonRequest("fill", {
     weekStart: week.startISO,
