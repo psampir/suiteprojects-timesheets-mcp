@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2026-12-21
+
+### Changed
+
+- **Logo recolored to the product palette.** The mark (unchanged geometry)
+  now uses the teal gradient of the popup/banner design (`#14b8a6 →
+  #0f766e` tile, teal-200 entry rows, amber clock hands kept) across the
+  README/site logo, favicon, and extension icons. English copy in the
+  README, product page, and setup/troubleshooting docs no longer leans on
+  em dashes (periods, colons, and commas instead).
+
 ## [0.3.2] - 2026-12-21
 
 ### Changed

@@ -70,7 +70,7 @@ const ICONS = {
   search: '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#64748b" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/></svg>',
   note: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#9aa7b4"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1H10c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3Zm-2 15h4v1.5H10V18Zm1 3h2v1h-2v-1Z" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#2563eb"/><circle cx="55" cy="48" r="27" fill="none" stroke="#fff" stroke-width="8"/><path d="M55 34v14l10 6" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 30h14M14 48h10M14 66h14" stroke="#bfdbfe" stroke-width="7" stroke-linecap="round"/></svg>',
+  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#0f766e"/><circle cx="55" cy="48" r="27" fill="none" stroke="#fff" stroke-width="8"/><path d="M55 34v14l10 6" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 30h14M14 48h10M14 66h14" stroke="#99f6e4" stroke-width="7" stroke-linecap="round"/></svg>',
 };
 
 function navIcon(kind) {
@@ -336,6 +336,36 @@ try {
     const s = await daemonStatus();
     return s.connected ? s : null;
   }, 15000, "extension connect (auto-provisioned)");
+
+  // Popup captures (the harness runs on test ports; the tab/port shown are
+  // genericized visually, token stays masked).
+  {
+    let worker = context.serviceWorkers()[0];
+    if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 15000 });
+    const extId = new URL(worker.url()).hostname;
+    const popup = await context.newPage();
+    await popup.goto("chrome-extension://" + extId + "/popup.html");
+    await popup.waitForSelector("#save");
+    await waitFor(async () => {
+      const v = await popup.inputValue("#token").catch(() => "");
+      return v === token ? v : null;
+    }, 10000, "auto-provisioned token in popup");
+    const genericizePopup = async () => {
+      await popup.evaluate(() => {
+        document.getElementById("tab").textContent =
+          "https://acme.app.netsuitesuiteprojectspro.com/timesheet.pl?action=grid";
+        document.getElementById("port").value = "37421";
+      }).catch(() => {});
+    };
+    await genericizePopup();
+    await popup.locator("body").screenshot({ path: path.join(IMAGES_DIR, "popup-light.png") });
+    await popup.emulateMedia({ colorScheme: "dark" });
+    await popup.waitForTimeout(300);
+    await genericizePopup();
+    await popup.locator("body").screenshot({ path: path.join(IMAGES_DIR, "popup-dark.png") });
+    await popup.close();
+    console.log("popup screenshots saved");
+  }
 
   const page = await context.newPage();
   await page.goto(SITE + "/timesheet.pl?app=ta;layout=open;action=grid;timesheet_id=455159", { waitUntil: "domcontentloaded" });

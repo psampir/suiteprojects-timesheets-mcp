@@ -38,6 +38,17 @@ It verifies popup connection, `read`, `projects`, `phases`, and a full
 `fill` cycle (row clearing via the delete flow, cell + JIRA ID/notes dialog,
 unsaved banner, read-back verification).
 
+# Extension icons
+
+After changing `../assets/logo-small.svg`, regenerate the extension icons
+(16/32/48/128 px) into `../internal/extension/icons/`:
+
+```sh
+cd scripts
+npm install
+node render-icons.mjs
+```
+
 # Lab scripts (development only)
 
 Playwright helpers used to inspect the SuiteProjects Pro grid while

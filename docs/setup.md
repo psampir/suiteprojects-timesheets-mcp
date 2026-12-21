@@ -5,11 +5,11 @@
 Download the binary for your platform from the
 [latest release](https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest)
 (macOS/Linux: `chmod +x suiteprojects-timesheets-<os>-<arch>`), then run
-`setup` once to create your local config (no file is required — entries are
+`setup` once to create your local config (no file is required; entries are
 passed directly to the tools by your MCP client/agent):
 
 Put the binary in a stable location first (the MCP client config references
-its absolute path — avoid `Downloads/`):
+its absolute path, so avoid `Downloads/`):
 
 - **macOS/Linux:** `~/.local/bin/suiteprojects-timesheets` (`mkdir -p ~/.local/bin`, move, `chmod +x`; add `~/.local/bin` to `PATH` for CLI convenience)
 - **Windows:** `%LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe`
@@ -22,7 +22,7 @@ suiteprojects-timesheets setup
 browser extension to `~/.suiteprojects-mcp/extension`, then prints that path
 and a ready-to-paste MCP client snippet.
 Useful flags: `--source json --source-path <path>` (optional JSON entries
-file; the default is no file at all — entries are passed directly),
+file; the default is no file at all; entries are passed directly),
 `--site-origin <url>`, `--week-starts-on mon|...`, `--json`.
 
 To build it yourself instead (Go 1.24+):
@@ -77,7 +77,7 @@ WebSocket URL: ws://127.0.0.1:37421/?token=<random token>
 
 Open the extension popup. Port and token are provisioned by `setup` (it writes
 `provision.json` into the extracted extension folder) and adopted
-automatically, so the popup should connect on its own — paste them by hand
+automatically, so the popup should connect on its own. Paste them by hand
 only as a fallback (a manually saved token always wins). The status should
 change to `connected` and the popup should show the timesheet tab. Note the
 daemon is on-demand: if nothing has called the bridge yet, connect after the

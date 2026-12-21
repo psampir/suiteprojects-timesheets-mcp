@@ -4,14 +4,14 @@
   <desc>Simplified mark for 16 px: blue tile, entry rows, and a bold clock face.</desc>
   <defs>
     <linearGradient id="mark-blue-small" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2F6FED"/>
-      <stop offset="1" stop-color="#1D4ED8"/>
+      <stop offset="0" stop-color="#14B8A6"/>
+      <stop offset="1" stop-color="#0F766E"/>
     </linearGradient>
   </defs>
   <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#mark-blue-small)"/>
-  <rect x="24" y="34" width="17" height="11" rx="5.5" fill="#BFDBFE"/>
-  <rect x="24" y="58.5" width="12" height="11" rx="5.5" fill="#BFDBFE"/>
-  <rect x="24" y="83" width="17" height="11" rx="5.5" fill="#BFDBFE"/>
+  <rect x="24" y="34" width="17" height="11" rx="5.5" fill="#99F6E4"/>
+  <rect x="24" y="58.5" width="12" height="11" rx="5.5" fill="#99F6E4"/>
+  <rect x="24" y="83" width="17" height="11" rx="5.5" fill="#99F6E4"/>
   <circle cx="78" cy="64" r="37" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-width="11"/>
   <path d="M78 42v22l15 9" fill="none" stroke="#F59E0B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

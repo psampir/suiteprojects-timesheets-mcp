@@ -19,9 +19,9 @@ An unofficial MCP server that fills **NetSuite SuiteProjects Pro (formerly OpenA
 
 ## What it does
 
-- Takes entries directly (`entries` argument): your agent collects them however you work — dictated in chat, extracted from your calendar/notes/other apps with its own tools — and the MCP maps, previews, and fills. No file required.
+- Takes entries directly (`entries` argument): your agent collects them however you work (dictated in chat, extracted from your calendar/notes/other apps with its own tools), and the MCP maps, previews, and fills. No file required.
 - Optionally loads entries from a JSON file you configure (`setup --source json --source-path <path>`).
-- Maps each entry label (a Jira key or an alias) to an exact **Client : Project**, **Phase**, and **JIRA ID** — or takes the exact project/phase straight from the entry.
+- Maps each entry label (a Jira key or an alias) to an exact **Client : Project**, **Phase**, and **JIRA ID**, or takes the exact project/phase straight from the entry.
 - Searches the full SuiteProjects project catalog through the picker popup, including projects that are not among the preloaded dropdown options, and resolves their phases.
 - Reads saved timesheets and searches their history through temporary background tabs, compares them with the supplied entries (`audit`), and leaves the open draft untouched.
 - Shows a read-only preview with daily totals, unmapped labels, missing hours, and conflicts against the open timesheet.
@@ -31,7 +31,7 @@ An unofficial MCP server that fills **NetSuite SuiteProjects Pro (formerly OpenA
 
 ## Screenshots
 
-Demo data (Acme/Globex) — popup and banner are the real extension UI; the grid page is a mock at a fake tenant hostname.
+Demo data (Acme/Globex). Popup and banner are the real extension UI; the grid page is a mock at a fake tenant hostname.
 
 <p>
   <img src="docs/images/popup-light.png" width="300" alt="Extension popup connected, light theme">
@@ -55,7 +55,7 @@ flowchart LR
     M -->|HTTP 37422| D[Bridge daemon]
     D -->|WebSocket 37421| E[Browser extension]
     E --> T[SuiteProjects tab]
-    T --> G[Weekly grid<br/>draft only — no submit]
+    T --> G[Weekly grid<br/>draft only, no submit]
 ```
 
 The MCP server takes entries (directly, or from the optional configured JSON entries file), resolves them against the local mappings, then sends a `read` or `fill` command to the bridge daemon. The daemon is spawned on demand by the first bridge tool call (nothing runs in the background just because a client connected the server), owns WebSocket port `37421` and HTTP port `37422`, and exits again after an idle timeout (default 10 minutes, `SUITEPROJECTS_DAEMON_IDLE_MINUTES=0` disables it); every MCP session shares the same daemon instead of fighting over the ports. The extension connects from the SuiteProjects Pro tab and performs the DOM work. Everything is loopback-only.
@@ -93,7 +93,7 @@ suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extr
 
 ### Or let your agent do the setup
 
-Copy this prompt into your AI assistant (the client you already use). It downloads the right binary, verifies its checksum, installs it, runs setup, and adds the server to its own client config — the only manual steps left for you are loading the browser extension and restarting the client:
+Copy this prompt into your AI assistant (the client you already use). It downloads the right binary, verifies its checksum, installs it, runs setup, and adds the server to its own client config. The only manual steps left for you are loading the browser extension and restarting the client:
 
 ```text
 Set up the SuiteProjects Timesheets MCP server on this machine.
@@ -116,12 +116,12 @@ Set up the SuiteProjects Timesheets MCP server on this machine.
 
 ## Set up the browser extension
 
-1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`) — or the `internal/extension/` folder from this repository / the release zip.
+1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`), or the `internal/extension/` folder from this repository / the release zip.
 2. Open the SuiteProjects Pro weekly timesheet in that browser. Keep this tab open while filling; the daemon's 15 s WebSocket heartbeat keeps the extension service worker connected even when the popup is closed.
-3. Click the extension icon: port and token are provisioned by `setup` (written into the extracted folder) and adopted automatically — the popup should connect on its own. (Manual entry remains as a fallback; a manually saved token always wins.)
+3. Click the extension icon: port and token are provisioned by `setup` (written into the extracted folder) and adopted automatically, so the popup should connect on its own. (Manual entry remains as a fallback; a manually saved token always wins.)
 4. Run `timesheet_bridge_status` to confirm the bridge sees the tab. The daemon starts on the first bridge tool call, so connect after calling e.g. `timesheet_status` once if the popup still shows disconnected.
 
-Standard `*.netsuitesuiteprojectspro.com` tenants work automatically. For any other tenant host, paste your timesheet URL into the popup's site field and allow access — no code edits.
+Standard `*.netsuitesuiteprojectspro.com` tenants work automatically. For any other tenant host, paste your timesheet URL into the popup's site field and allow access. No code edits.
 
 ## Connect your MCP client
 
@@ -283,7 +283,7 @@ internal/app/
   dates.go, week.go # date helpers and week resolution
   logger.go         # daily file logging
   *_test.go         # offline Go test suite
-internal/extension/ # Manifest V3 Chromium extension (JS): background, content, popup, icons —
+internal/extension/ # Manifest V3 Chromium extension (JS): background, content, popup, icons;
                     # embedded into the binary (embed.go), extracted by `setup`
 assets/             # logo.svg and the small-size mark
 scripts/lab-*.mjs   # Playwright reverse-engineering helpers (dev only, own package.json)
@@ -309,7 +309,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.3.2. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.3.3. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 

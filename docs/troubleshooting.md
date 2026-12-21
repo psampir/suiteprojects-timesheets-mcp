@@ -12,7 +12,7 @@ Open the SuiteProjects Pro timesheet, click the extension icon, and press
 **Reconnect** (or **Save & Connect**). Then call `timesheet_bridge_status`
 again.
 
-Note: the daemon is on-demand — it starts at the first bridge tool call and
+Note: the daemon is on-demand: it starts at the first bridge tool call and
 exits after an idle timeout (default 10 minutes), so "not running yet" from
 `timesheet_bridge_status`/`doctor` is expected before the first call, and a
 daemon that idled out simply restarts on the next call (the extension
@@ -20,12 +20,12 @@ reconnects within a few seconds).
 
 If the open tab is the **timesheets list** rather than a weekly grid,
 `timesheet_status` (and the CLI) answer with the open weeks parsed from the
-list (id, period, hours) — open one of those weeks to fill or preview a
+list (id, period, hours), then open one of those weeks to fill or preview a
 diff against it. History commands work from the list tab directly.
 
 If it still fails:
 
-- The tab URL must match a host allowed by the extension (standard `*.netsuitesuiteprojectspro.com`, or the site origin granted in the popup — see the popup's allowed-sites line).
+- The tab URL must match a host allowed by the extension (standard `*.netsuitesuiteprojectspro.com`, or the site origin granted in the popup (see the popup's allowed-sites line)).
 - The popup must show the same port and token as `timesheet_bridge_status`.
 - Reload the extension in `edge://extensions` after changing its files.
 - Check the daemon: `lsof -nP -iTCP:37421 -sTCP:LISTEN` and
@@ -123,7 +123,7 @@ the period mismatch rather than guessing which part to use.
 
 ## Entries source not found
 
-A file is optional — entries can be passed directly to the tools. If you
+A file is optional: entries can be passed directly to the tools. If you
 configured a JSON entries file and the server cannot find it, run
 `suiteprojects-timesheets setup` to set the path, or point
 `TIMESHEET_SOURCE_PATH` at your file:
