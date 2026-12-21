@@ -38,11 +38,11 @@ Demo data (Acme/Globex) — popup and banner are the real extension UI; the grid
   <img src="docs/images/popup-dark.png" width="300" alt="Extension popup connected, dark theme">
 </p>
 
-<img src="docs/images/grid-filled.png" width="720" alt="Weekly grid after fill: teal banner and highlighted filled cell">
+<img src="docs/images/grid-before.png" alt="Weekly grid before fill">
 
-<p>
-  <img src="docs/images/grid-dialog.png" width="420" alt="Time-entry dialog with JIRA ID and notes">
-</p>
+<img src="docs/images/grid-filled.png" alt="Weekly grid after fill: teal banner and highlighted filled cells">
+
+<img src="docs/images/grid-dialog.png" alt="Time-entry dialog with JIRA ID and notes over the filled grid">
 
 ## How it works
 
