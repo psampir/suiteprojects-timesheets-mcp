@@ -118,7 +118,7 @@ Set up the SuiteProjects Timesheets MCP server on this machine.
 
 ## Set up the browser extension
 
-1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`), or the `internal/extension/` folder from this repository / the release zip.
+1. Open `edge://extensions` or `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the directory `setup` extracted (`~/.suiteprojects-mcp/extension`; on Windows: `%USERPROFILE%\.suiteprojects-mcp\extension`), or the `internal/extension/` folder from this repository / the release zip.
 2. Open the SuiteProjects Pro weekly timesheet in that browser. Keep this tab open while filling; the daemon's 15 s WebSocket heartbeat keeps the extension service worker connected even when the popup is closed.
 3. Click the extension icon: port and token are provisioned by `setup` (written into the extracted folder) and adopted automatically, so the popup should connect on its own. (Manual entry remains as a fallback; a manually saved token always wins.)
 4. Run `timesheet_bridge_status` to confirm the bridge sees the tab. It starts the daemon on first use, so if the popup still shows disconnected, wait a few seconds and call it again.
