@@ -217,7 +217,7 @@
     <p class="lede">Tell your AI agent your hours, in whatever words you already use. It previews the week, fills the draft in your browser, and leaves the submit button to you.</p>
 
     <div class="chat" aria-label="Example conversation with an AI agent">
-      <div class="bubble user">Fill this week from my notes. Preview first, don&rsquo;t submit anything.</div>
+      <div class="bubble user">Fill this week from my notes. Show me a preview first.</div>
       <div class="bubble agent">
         Preview for Mon 21 Dec:
         <table>
@@ -226,10 +226,10 @@
           <tr><td>Globex : Internal</td><td>Internal activities</td><td>4h</td></tr>
           <tr><td>Initech : Support 2026</td><td>Support</td><td>1h</td></tr>
         </table>
-        Ready to fill 10h across 3 rows. Nothing is saved yet.
+        Ready to fill 10h across 3 rows.
       </div>
       <div class="bubble user">Go ahead.</div>
-      <div class="bubble agent">Draft filled and highlighted in your browser. Review the cells, then click <b>Save &amp; Submit</b> yourself.</div>
+      <div class="bubble agent">Draft filled and highlighted in your browser for your review.</div>
     </div>
 
     <div class="shots">
@@ -285,7 +285,7 @@
       <div class="step reveal" style="--d:.16s">
         <span class="n">3 · draft</span>
         <h3>You submit, always</h3>
-        <p>The extension fills the draft grid and highlights what changed. Each entry can carry its own JIRA ID and notes. There is no save or submit path in the tool. The last click is yours.</p>
+        <p>The extension fills the draft grid and highlights what changed. Each entry can carry its own JIRA ID and notes. The last click is yours.</p>
         <img src="images/grid-dialog.png" alt="Time-entry dialog over the filled grid, with JIRA ID ACME-DEMO-1 and a notes field">
       </div>
     </div>
@@ -459,7 +459,7 @@
     }
     baState.textContent =
       pct === 0 ? "Before" :
-      pct >= 100 ? "After: draft filled, nothing saved yet" : "Filling the draft";
+      pct >= 100 ? "After: draft filled" : "Filling the draft";
   }
 
   function animateBA() {
