@@ -56,13 +56,15 @@
     font-size: 14.5px;
   }
   header .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: -0.01em; }
+  header .brand svg { flex: none; }
   header nav { margin-left: auto; display: flex; gap: 22px; }
   header nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
   header nav a:hover { color: var(--ink); }
   .hero { text-align: center; padding: 52px 0 8px; }
   .hero h1 {
     font-size: clamp(32px, 5vw, 46px); line-height: 1.12;
-    letter-spacing: -0.025em; margin: 0 auto 14px; max-width: 680px;
+    letter-spacing: -0.025em; margin: 0 auto 14px; max-width: 760px;
+    text-wrap: balance;
   }
   .hero p.lede { color: var(--muted); font-size: 17.5px; max-width: 620px; margin: 0 auto 30px; }
   .chat {
@@ -142,7 +144,12 @@
     .steps { grid-template-columns: 1fr; }
     .tools code { width: auto; }
     .tools div { flex-direction: column; gap: 2px; }
+    header { flex-wrap: wrap; }
     header nav { gap: 14px; }
+    header nav a { white-space: nowrap; }
+    .bubble table { font-size: 11px; }
+    .bubble th, .bubble td { padding: 5px 4px; }
+    .bubble td:last-child { white-space: nowrap; }
   }
   /* Scroll reveals (only hidden when JS is available to reveal them) */
   .js .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; transition-delay: var(--d, 0s); }
@@ -174,7 +181,7 @@
     border-radius: 999px; padding: 7px 16px;
   }
   .ba-state { color: var(--muted); font-size: 13px; font-weight: 600; }
-  .entry-list { list-style: none; max-width: 640px; margin: 20px auto 0; padding: 0; }
+  .entry-list { list-style: none; max-width: 640px; margin: 20px auto 0; padding: 0; text-align: left; }
   .entry-item {
     display: flex; gap: 12px; align-items: baseline; padding: 8px 10px;
     border-bottom: 1px solid var(--line); font-size: 14px;
