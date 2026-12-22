@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] - 2026-12-22
+
+### Changed
+
+- **Palette switched to NetSuite's own colors.** The logo tile is now a
+  `#36677D` to `#264759` gradient with `#94BFCE` entry rows and `#E2C06B`
+  clock hands, and the product page, extension popup, fill banner, and
+  filled-cell highlights moved from the teal accent to the same petrol
+  family (dark schemes use the lighter steel tone for contrast).
+- Product screenshots refreshed: the before grid is completely empty and
+  filled cells carry the dark notes flag that marks a JIRA ID or
+  description.
+- The product page Install section now preselects the visitor's own
+  platform tab (macOS, Windows, or Linux), and the hero example
+  conversation was trimmed to natural user/agent wording.
+
 ## [0.3.4] - 2026-12-21
 
 ### Changed

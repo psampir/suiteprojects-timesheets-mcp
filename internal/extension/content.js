@@ -1219,26 +1219,26 @@
     style.id = STYLE_ID;
     style.textContent = `
       .ai-timesheet-filled {
-        outline: 2px solid #14b8a6 !important;
+        outline: 2px solid #36677d !important;
         outline-offset: 1px !important;
-        background-color: rgba(13, 148, 136, 0.12) !important;
+        background-color: rgba(38, 71, 89, 0.12) !important;
       }
       #${BANNER_ID} {
         position: fixed; bottom: 12px; right: 12px;
-        z-index: 2147483647; background: #f0fdfa; color: #134e4a;
-        border: 1px solid #99f6e4; border-left: 6px solid #0f766e; border-radius: 12px;
+        z-index: 2147483647; background: #eef4f7; color: #17303f;
+        border: 1px solid #94bfce; border-left: 6px solid #264759; border-radius: 12px;
         padding: 12px 38px 12px 46px; font: 13px/1.45 system-ui, sans-serif;
         box-shadow: 0 10px 30px rgba(6, 60, 50, 0.18); max-width: min(420px, 90vw);
       }
       #${BANNER_ID} .ai-banner-icon {
         position: absolute; left: 12px; top: 12px; width: 24px; height: 24px;
-        border-radius: 50%; background: #0f766e; color: #ffffff;
+        border-radius: 50%; background: #264759; color: #ffffff;
         display: flex; align-items: center; justify-content: center;
         font-size: 14px; font-weight: 700; line-height: 1;
       }
       #${BANNER_ID} button {
         position: absolute; right: 6px; top: 4px; border: 0; background: transparent;
-        font-size: 18px; line-height: 1; padding: 4px; cursor: pointer; color: #0f766e;
+        font-size: 18px; line-height: 1; padding: 4px; cursor: pointer; color: #264759;
       }
     `;
     document.head.appendChild(style);

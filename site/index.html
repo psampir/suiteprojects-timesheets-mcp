@@ -5,38 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SuiteProjects Timesheets MCP: fill your timesheet from chat</title>
 <meta name="description" content="An unofficial MCP server that fills NetSuite SuiteProjects Pro weekly timesheet drafts from entries your agent supplies. Preview first. Never submits.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect x='8' y='8' width='80' height='80' rx='20' fill='%230f766e'/%3E%3Cg fill='%2399f6e4'>%3Cpath d='M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z'/>%3Cpath d='M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z'/>%3Cpath d='M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z'/>%3C/g%3E%3Ccircle cx='59' cy='48' r='24' fill='none' stroke='%23fff' stroke-width='8'/>%3Cpath d='M59 35v13l9 5' fill='none' stroke='%23f59e0b' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/>%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect x='8' y='8' width='80' height='80' rx='20' fill='%23264759'/%3E%3Cg fill='%2394bfce'>%3Cpath d='M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z'/>%3Cpath d='M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z'/>%3Cpath d='M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z'/>%3C/g%3E%3Ccircle cx='59' cy='48' r='24' fill='none' stroke='%23fff' stroke-width='8'/>%3Cpath d='M59 35v13l9 5' fill='none' stroke='%23e2c06b' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/>%3C/svg%3E">
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #fbfaf8;
+    --bg: #f7fafb;
     --surface: #ffffff;
-    --ink: #12212e;
-    --muted: #5b6b7d;
-    --line: #e3e7ea;
-    --accent: #0f766e;
+    --ink: #12262f;
+    --muted: #4a6b7c;
+    --line: #d7e3ea;
+    --accent: #264759;
     --accent-ink: #ffffff;
-    --accent-soft: #f0fdfa;
-    --code-bg: #0f172a;
-    --code-ink: #e2e8f0;
-    --code-muted: #94a3b8;
-    --user-bubble: #0f766e;
+    --accent-soft: #e9f1f4;
+    --code-bg: #10222e;
+    --code-ink: #dcebf2;
+    --code-muted: #8fb0c0;
+    --user-bubble: #264759;
     --user-bubble-ink: #ffffff;
-    --shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+    --shadow: 0 18px 50px rgba(18, 38, 47, 0.12);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0b1f1d;
-      --surface: #0f2e2a;
-      --ink: #ccfbf1;
-      --muted: #7fb5ab;
-      --line: #1f4d46;
-      --accent: #0f766e;
-      --accent-soft: #0a2420;
-      --code-bg: #04110f;
-      --code-ink: #ccfbf1;
-      --code-muted: #5e8a81;
-      --user-bubble: #0f766e;
+      --bg: #0b1c26;
+      --surface: #122b3a;
+      --ink: #dcebf2;
+      --muted: #8fb0c0;
+      --line: #2c4f63;
+      --accent: #36677d;
+      --accent-soft: #14303f;
+      --code-bg: #081820;
+      --code-ink: #dcebf2;
+      --code-muted: #6f97a9;
+      --user-bubble: #36677d;
       --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
     }
   }
@@ -202,7 +202,7 @@
 <div class="wrap">
   <header>
     <span class="brand">
-      <svg width="26" height="26" viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="8" width="80" height="80" rx="20" fill="#0f766e"/><g fill="#99f6e4"><path d="M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z"/><path d="M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z"/><path d="M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z"/></g><circle cx="59" cy="48" r="24" fill="none" stroke="#fff" stroke-width="8"/><path d="M59 35v13l9 5" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="26" height="26" viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="8" width="80" height="80" rx="20" fill="#264759"/><g fill="#94bfce"><path d="M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z"/><path d="M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z"/><path d="M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z"/></g><circle cx="59" cy="48" r="24" fill="none" stroke="#fff" stroke-width="8"/><path d="M59 35v13l9 5" fill="none" stroke="#e2c06b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       SuiteProjects Timesheets MCP
     </span>
     <nav>

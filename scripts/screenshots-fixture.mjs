@@ -69,9 +69,9 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M6 7h12l-1 13H7L6 7Zm-1.5-3h5l1 2h3l1-2h5v2h-16V4Z" fill="#8a97a5"/></svg>',
   search: '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#64748b" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/></svg>',
   note: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#9aa7b4"/></svg>',
-  noteOn: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#0f766e"/></svg>',
+  noteOn: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#264759"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1H10c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3Zm-2 15h4v1.5H10V18Zm1 3h2v1h-2v-1Z" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#0f766e"/><g fill="#99f6e4"><path d="M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z"/><path d="M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z"/><path d="M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z"/></g><circle cx="59" cy="48" r="24" fill="none" stroke="#fff" stroke-width="8"/><path d="M59 35v13l9 5" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#264759"/><g fill="#94bfce"><path d="M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z"/><path d="M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z"/><path d="M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z"/></g><circle cx="59" cy="48" r="24" fill="none" stroke="#fff" stroke-width="8"/><path d="M59 35v13l9 5" fill="none" stroke="#e2c06b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
 function navIcon(kind) {
@@ -142,7 +142,7 @@ const mockHTML = [
   "*{box-sizing:border-box}",
   "body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f1f5f9;color:#1e293b;font-size:13px}",
   ".layout{display:flex;min-height:100vh}",
-  ".sidebar{width:108px;flex:none;background:linear-gradient(180deg,#2e8291,#1d5f6b);color:#e6f4f6;display:flex;flex-direction:column;padding:14px 0}",
+  ".sidebar{width:108px;flex:none;background:linear-gradient(180deg,#36677d,#264759);color:#e6f4f6;display:flex;flex-direction:column;padding:14px 0}",
   ".navitem{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px;font-size:11.5px;text-align:center}",
   ".navitem.active{background:rgba(255,255,255,.16)}",
   ".mainwrap{flex:1;min-width:0}",
@@ -182,7 +182,7 @@ const mockHTML = [
   ".dialog{position:fixed;left:50%;top:110px;transform:translateX(-50%);width:440px;background:#fff;border:1px solid #94a3b8;border-radius:12px;box-shadow:0 18px 50px rgba(15,23,42,.35);padding:16px;display:none;z-index:50}",
   ".dialog label{display:block;font-size:12px;font-weight:700;color:#475569;margin:8px 0 4px}",
   ".dialog textarea{width:100%;height:70px;border:1px solid #94a3b8;border-radius:6px;padding:7px;font:inherit}",
-  ".dialogOkButton{margin-top:12px;background:#0f766e;color:#fff;border:0;border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer}",
+  ".dialogOkButton{margin-top:12px;background:#264759;color:#fff;border:0;border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer}",
   ".tooltip{position:fixed;top:200px;right:120px;background:#0f172a;border-radius:8px;padding:6px 10px;z-index:60}",
   ".tooltip a{color:#fff;text-decoration:none;font-size:13px}",
   "</style></head><body>",

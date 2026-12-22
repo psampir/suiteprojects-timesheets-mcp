@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SuiteProjects Timesheet Bridge",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Local bridge for the SuiteProjects timesheet MCP. Fills the draft in your signed-in tab; it has no submit/save capability.",
   "permissions": ["storage", "tabs", "alarms", "scripting"],
   "host_permissions": ["https://*.netsuitesuiteprojectspro.com/*"],

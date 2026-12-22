@@ -103,7 +103,7 @@ function genericizePage() {
 
   const logoSvg =
     "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='36'>" +
-    "<rect width='180' height='36' rx='8' fill='#0f766e'/>" +
+    "<rect width='180' height='36' rx='8' fill='#264759'/>" +
     "<text x='14' y='24' font-family='Arial' font-size='15' font-weight='bold' fill='white'>Acme Enterprise</text></svg>";
   const logoUri = "data:image/svg+xml," + encodeURIComponent(logoSvg);
   for (const img of document.querySelectorAll("img")) {
