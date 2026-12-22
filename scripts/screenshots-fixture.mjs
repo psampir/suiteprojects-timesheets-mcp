@@ -71,7 +71,7 @@ const ICONS = {
   note: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#9db8c6"/></svg>',
   noteOn: '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V4a1 1 0 0 1 1-1Z" fill="#264759"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1H10c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3Zm-2 15h4v1.5H10V18Zm1 3h2v1h-2v-1Z" fill="none" stroke="#33505f" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#264759"/><g fill="#94bfce"><path d="M8 26.5H17.5A3.5 3.5 0 0 1 21 30A3.5 3.5 0 0 1 17.5 33.5H8Z"/><path d="M8 44.5H13.5A3.5 3.5 0 0 1 17 48A3.5 3.5 0 0 1 13.5 51.5H8Z"/><path d="M8 62.5H17.5A3.5 3.5 0 0 1 21 66A3.5 3.5 0 0 1 17.5 69.5H8Z"/></g><circle cx="59" cy="48" r="24" fill="none" stroke="#fff" stroke-width="8"/><path d="M59 35v13l9 5" fill="none" stroke="#e2c06b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  logo: '<svg width="34" height="34" viewBox="0 0 96 96"><rect x="8" y="8" width="80" height="80" rx="20" fill="#264759"/><g fill="none" stroke-linecap="round" stroke-width="6"><path d="M14 32c10-8 20 8 30 0s18-7 27-2" stroke="#94bfce"/><path d="M14 48c10-8 20 8 30 0s18-7 28 0" stroke="#dcebf2"/><path d="M14 64c10-8 20 8 30 0s18-7 27-2" stroke="#94bfce"/></g><circle cx="63" cy="48" r="23" fill="#264759" stroke="#fff" stroke-width="7"/><path d="M63 36v12l9 5" fill="none" stroke="#e2c06b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
 function navIcon(kind) {

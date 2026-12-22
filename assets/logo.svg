@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <title>SuiteProjects Timesheets MCP</title>
-  <desc>Three entry rows flush with the left edge beside a clock face: your entries, filled into the draft for you to submit.</desc>
+  <desc>Three wave rows flowing into a clock face: your entries filling the week for you to submit.</desc>
   <defs>
     <linearGradient id="mark-teal" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#36677D"/>
@@ -9,11 +9,11 @@
     </linearGradient>
   </defs>
   <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#mark-teal)"/>
-  <g fill="#94BFCE">
-    <path d="M8 36H41.5A4.5 4.5 0 0 1 46 40.5A4.5 4.5 0 0 1 41.5 45H8Z"/>
-    <path d="M8 59.5H35.5A4.5 4.5 0 0 1 40 64A4.5 4.5 0 0 1 35.5 68.5H8Z"/>
-    <path d="M8 83H41.5A4.5 4.5 0 0 1 46 87.5A4.5 4.5 0 0 1 41.5 92H8Z"/>
+  <g fill="none" stroke-linecap="round" stroke-width="8">
+    <path d="M16 42c13-10 26 10 39 0s24-9 35-2" stroke="#94BFCE"/>
+    <path d="M16 64c13-10 26 10 39 0s24-9 37 0" stroke="#DCEBF2"/>
+    <path d="M16 86c13-10 26 10 39 0s24-9 35-2" stroke="#94BFCE"/>
   </g>
-  <circle cx="82" cy="64" r="31" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-width="9"/>
-  <path d="M82 47v17l12 7" fill="none" stroke="#E2C06B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="84" cy="64" r="30" fill="#264759" stroke="#FFFFFF" stroke-width="9"/>
+  <path d="M84 47v17l12 7" fill="none" stroke="#E2C06B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
