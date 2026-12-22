@@ -179,6 +179,12 @@ Hard rules:
 - If the bridge behaves like an older version, check who is listening on
   the bridge and daemon ports. A stale daemon from an older install can
   hold the ports and shadow the new binary.
+- Replace an installed binary by rename (copy to a temp file in the same
+  directory, then rename over the target), never by copying over it in
+  place while MCP servers run from that path. In-place overwrites make
+  macOS SIGKILL new daemon spawns from older server processes (reported
+  as "Code Signature Invalid" even though the file verifies fine) until
+  the clients restart. Restart MCP clients after replacing the binary.
 - Keep profiles and config for unrelated tooling (for example Playwright
   MCP) outside this project's data dir, so deleting or resetting the data
   dir does not break them.
