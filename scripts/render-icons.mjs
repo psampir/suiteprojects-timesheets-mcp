@@ -1,5 +1,5 @@
 // Renders internal/extension/icons/icon{16,32,48,128}.png from
-// assets/logo-small.svg at exact sizes (no native image tools required).
+// assets/logo.svg at exact sizes (no native image tools required).
 //
 // Usage (from the repository root, after `cd scripts && npm install`):
 //   node scripts/render-icons.mjs
@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 import { resolveBrowserExecutable } from "./browser.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const svg = fs.readFileSync(path.join(ROOT, "assets/logo-small.svg"), "utf8");
+const svg = fs.readFileSync(path.join(ROOT, "assets/logo.svg"), "utf8");
 const outDir = path.join(ROOT, "internal/extension/icons");
 fs.mkdirSync(outDir, { recursive: true });
 

@@ -40,7 +40,7 @@ unsaved banner, read-back verification).
 
 # Extension icons
 
-After changing `../assets/logo-small.svg`, regenerate the extension icons
+After changing `../assets/logo.svg`, regenerate the extension icons
 (16/32/48/128 px) into `../internal/extension/icons/`:
 
 ```sh

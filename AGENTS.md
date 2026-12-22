@@ -138,7 +138,7 @@ Hard rules:
   - `node extension-smoke.mjs`: offline extension/bridge/DOM smoke test
     (popup connection, read, projects, phases, full fill cycle)
   - `node screenshots-fixture.mjs`: regenerates all product screenshots
-  - `node render-icons.mjs`: after changing `assets/logo-small.svg`,
+  - `node render-icons.mjs`: after changing `assets/logo.svg`,
     regenerates extension icons 16/32/48/128
   - Lab scripts (`lab-*.mjs`) inspect the real grid; they need
     `SUITEPROJECTS_BASE_URL` and are development-only. Browser resolution
@@ -150,12 +150,11 @@ Hard rules:
 - Screenshots must stay generic demo data (Acme/Globex/Initech/Hooli/
   Stark/Umbrella/Wayne), 1600x1000, seven rows before and after, no
   template rows. The before capture has completely empty hour cells.
-  Filled cells whose entry carries a JIRA ID or notes show the green
-  (dark teal) notes flag; grey means no ticket/description. The fixture
+  Filled cells whose entry carries a JIRA ID or notes show the dark
+  petrol notes flag; grey means no ticket/description. The fixture
   genericizes popup title/host/port visually; the token stays masked.
-- Two logo masters exist on purpose: `assets/logo.svg` (large, README)
-  and `assets/logo-small.svg` (small-size icon source with bolder strokes
-  and a tighter tile) rendered into extension icons. The site header, the
+- One logo master, `assets/logo.svg`, is rendered into the extension
+  icons at every size. The site header, the
   favicon in `site/index.html`, and the fixture's mock brand are separate
   inline copies; update all of them when the mark changes.
 - The install prompt text is duplicated in `README.md` (Quick start) and

@@ -10,8 +10,7 @@ All notable changes to this project are documented here. The format is based on
 
 - **Logo redesigned as waves flowing into a clock.** The entry rows became
   three wave strokes that run into a large clock face (gold hands), in the
-  NetSuite petrol palette on the tile. A simplified two-wave small-size
-  master keeps the 16 px icon legible; the site header, favicon, and
+  NetSuite petrol palette on the tile. The site header, favicon, and
   screenshot mock brand use the same mark.
 
 ## [0.3.5] - 2026-12-22

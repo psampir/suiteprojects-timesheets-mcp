@@ -287,7 +287,7 @@ internal/app/
   *_test.go         # offline Go test suite
 internal/extension/ # Manifest V3 Chromium extension (JS): background, content, popup, icons;
                     # embedded into the binary (embed.go), extracted by `setup`
-assets/             # logo.svg and the small-size mark
+assets/             # logo.svg
 scripts/lab-*.mjs   # Playwright reverse-engineering helpers (dev only, own package.json)
 scripts/extension-smoke.mjs # offline extension smoke test (dev only)
 ```
