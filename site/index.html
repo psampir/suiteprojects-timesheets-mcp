@@ -293,7 +293,7 @@
 
   <section id="install" class="reveal">
     <h2>Install</h2>
-    <p class="sub">One static binary, nothing else to install. Put it somewhere stable, run <code>setup</code> once, then point your MCP client at it.</p>
+    <p class="sub">Three pieces: the server binary, a small browser extension, and one MCP client entry. Put the binary somewhere stable and run <code>setup</code> once; it extracts the extension for the next step.</p>
     <div class="tabs" role="tablist" aria-label="Platform">
       <button type="button" data-os="macos" aria-pressed="true">macOS</button>
       <button type="button" data-os="linux" aria-pressed="false">Linux</button>
@@ -335,6 +335,8 @@
   }
 }</div>
     </div>
+
+    <p style="max-width:640px;margin:22px auto 0;text-align:left"><b>Next: load the browser extension.</b> <code>setup</code> extracted it to <code>~/.suiteprojects-mcp/extension</code>. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked, and select that folder. Then open your weekly timesheet tab and click the extension icon: port and token are already provisioned, so the popup connects on its own.</p>
 
     <details style="max-width:640px;margin:22px auto 0">
       <summary style="cursor:pointer;font-weight:700;text-align:center">Or let your agent do the setup: copy this prompt into your AI assistant</summary>

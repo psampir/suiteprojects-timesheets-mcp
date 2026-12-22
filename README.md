@@ -89,7 +89,9 @@ Download the binary for your platform from the [latest release](https://github.c
 suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extracts the extension
 ```
 
-`setup` writes the config, extracts the embedded browser extension to `~/.suiteprojects-mcp/extension`, and prints a ready-to-paste MCP snippet with this binary's path. Then load the extension (below) and verify with `suiteprojects-timesheets doctor`.
+`setup` writes the config, extracts the embedded browser extension to `~/.suiteprojects-mcp/extension`, and prints a ready-to-paste MCP snippet with this binary's path. Then load the extension in your browser (next section after the agent prompt below).
+
+Setup is only step 1 of 3. The remaining steps are loading the browser extension and pointing your MCP client at the binary. If you would rather let your agent do steps 1 and 3, the prompt below covers the whole setup; loading the extension in your browser and restarting the client stay manual either way.
 
 ### Or let your agent do the setup
 
@@ -125,7 +127,7 @@ Standard `*.netsuitesuiteprojectspro.com` tenants work automatically. For any ot
 
 ## Connect your MCP client
 
-Any stdio MCP client works (OpenCode, Claude Desktop/Code, Cursor, VS Code, ...):
+This assumes the browser extension is already loaded and connected (previous section). Any stdio MCP client works (OpenCode, Claude Desktop/Code, Cursor, VS Code, ...):
 
 ```json
 {
