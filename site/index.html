@@ -406,6 +406,27 @@
       });
     });
   });
+  // Pre-select the visitor's own platform in Install. UA Client Hints
+  // first (Edge/Chrome), then the legacy platform string as a fallback.
+  // Manual clicks always override this initial choice.
+  function detectOS() {
+    const fromText = (text) => {
+      if (text.includes("win")) return "windows";
+      if (text.includes("mac")) return "macos";
+      if (text.includes("linux") || text.includes("cros")) return "linux";
+      return "";
+    };
+    return fromText((navigator.userAgent || "").toLowerCase())
+      || fromText(((navigator.userAgentData && navigator.userAgentData.platform) || "") + " " + (navigator.platform || "")).toLowerCase()
+      || "";
+  }
+  const detectedOS = detectOS();
+  if (detectedOS) {
+    const detectedButton = document.querySelector('[data-os="' + detectedOS + '"]');
+    if (detectedButton && detectedButton.getAttribute("aria-pressed") !== "true") {
+      detectedButton.click();
+    }
+  }
   document.querySelectorAll(".copybtn").forEach((button) => {
     button.addEventListener("click", async () => {
       const text = button.parentElement.innerText.replace(/^Copy\s*/, "").trim();
