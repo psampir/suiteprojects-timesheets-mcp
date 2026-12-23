@@ -103,7 +103,7 @@ Copy this prompt into your AI assistant (the client you already use). It downloa
 Set up the SuiteProjects Timesheets MCP server on this machine.
 
 1. Install the binary, preferring a package manager when available:
-   - macOS with Homebrew: brew install psampir/tap/suiteprojects-timesheets
+   - macOS or Linux with Homebrew: brew install psampir/tap/suiteprojects-timesheets
    - Windows with Scoop: scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp (once), then scoop install suiteprojects-timesheets
    - Otherwise download from https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest the binary matching this OS/architecture:
      - macOS Apple Silicon: suiteprojects-timesheets-darwin-arm64
