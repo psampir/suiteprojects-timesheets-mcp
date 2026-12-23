@@ -769,6 +769,58 @@ func extractExtensionTo(config *AppConfig) string {
 	return dest
 }
 
+func manifestVersion(data []byte) string {
+	var manifest struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(manifest.Version)
+}
+
+func embeddedExtensionVersion() string {
+	data, err := extensionfs.FS.ReadFile("manifest.json")
+	if err != nil {
+		return ""
+	}
+	return manifestVersion(data)
+}
+
+func diskExtensionVersion(dest string) string {
+	data, err := os.ReadFile(filepath.Join(dest, "manifest.json"))
+	if err != nil {
+		return ""
+	}
+	return manifestVersion(data)
+}
+
+// ensureExtensionUpToDate re-extracts the embedded extension into the data
+// dir when the folder there is missing or its manifest version differs from
+// the embedded one, then rewrites provision.json so the bridge token and
+// ports survive the refresh. It reports whether the folder was updated.
+// The folder is removed first so files dropped from newer builds do not
+// linger. A folder already at the embedded version is left untouched.
+func ensureExtensionUpToDate(config *AppConfig) (bool, error) {
+	if config == nil || config.DataDir == "" {
+		return false, nil
+	}
+	dest := filepath.Join(config.DataDir, "extension")
+	if embedded := embeddedExtensionVersion(); embedded != "" && diskExtensionVersion(dest) == embedded {
+		return false, nil
+	}
+	if err := os.RemoveAll(dest); err != nil {
+		return false, err
+	}
+	if err := extensionfs.Extract(dest); err != nil {
+		return false, err
+	}
+	if err := writeProvisionFile(dest, config); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // writeProvisionFile drops port+token into the extracted extension folder so
 // the extension can adopt them at startup without any manual pasting (the
 // extension sandbox cannot read the token file itself). Written 0600 next to

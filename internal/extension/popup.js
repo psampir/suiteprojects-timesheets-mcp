@@ -8,6 +8,7 @@ const originsEl = document.getElementById("origins");
 const portEl = document.getElementById("port");
 const tokenEl = document.getElementById("token");
 const siteUrlEl = document.getElementById("siteUrl");
+const extUpdateEl = document.getElementById("extUpdate");
 
 function render(status) {
   statusEl.textContent = status.status;
@@ -31,6 +32,21 @@ function render(status) {
 async function refresh() {
   const status = await chrome.runtime.sendMessage({ type: "getStatus" });
   if (status) render(status);
+}
+
+async function checkExtensionUpdate() {
+  try {
+    const response = await fetch(chrome.runtime.getURL("manifest.json"));
+    if (!response.ok) return;
+    const folderManifest = await response.json();
+    const loadedVersion = chrome.runtime.getManifest()?.version;
+    if (folderManifest?.version && loadedVersion && folderManifest.version !== loadedVersion) {
+      extUpdateEl.textContent = "Extension files were updated on disk. Reload to apply.";
+      extUpdateEl.hidden = false;
+    }
+  } catch {
+    // The on-disk manifest is not readable; no update note to show.
+  }
 }
 
 async function suggestSiteFromActiveTab() {
@@ -92,5 +108,10 @@ document.getElementById("reconnect").addEventListener("click", async () => {
   setTimeout(refresh, 300);
 });
 
+document.getElementById("reloadExt").addEventListener("click", () => {
+  chrome.runtime.reload();
+});
+
 refresh();
+checkExtensionUpdate();
 suggestSiteFromActiveTab();

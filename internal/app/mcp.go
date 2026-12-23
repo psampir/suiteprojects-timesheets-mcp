@@ -930,6 +930,15 @@ func runMCPServer() error {
 	}
 	mcpConfig = config
 	initLogger(config)
+	// A restarted client may run a newer binary than the one that last
+	// extracted the browser extension. Refresh the folder on disk here so
+	// the popup can tell the user to reload; a refresh failure must not
+	// stop the server from starting.
+	if updated, err := ensureExtensionUpToDate(config); err != nil {
+		logMsg(fmt.Sprintf("Extension refresh failed: %v", err))
+	} else if updated {
+		logMsg("Extension files updated on disk; reload the extension in the browser to apply.")
+	}
 	// The bridge daemon is spawned lazily by the first bridge tool call and
 	// exits after an idle timeout — nothing runs in the background just
 	// because a client connected this server.
