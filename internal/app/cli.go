@@ -495,6 +495,17 @@ func parseOptionalLimit(f flags) (*int, error) {
 	return &n, nil
 }
 
+func historyRawDate(raw string) *string {
+	if raw == "" {
+		return nil
+	}
+	parsed, err := parseWeekArg(raw)
+	if err != nil {
+		panic(err)
+	}
+	return &parsed
+}
+
 func historyBoundary(raw string, config *AppConfig) *string {
 	if raw == "" {
 		return nil
@@ -508,7 +519,7 @@ func historyBoundary(raw string, config *AppConfig) *string {
 }
 
 func cmdHistory(f flags) error {
-	config, err := loadConfig(nil)
+	_, err := loadConfig(nil)
 	if err != nil {
 		return err
 	}
@@ -517,12 +528,12 @@ func cmdHistory(f flags) error {
 		status = "all"
 	}
 	payload := map[string]any{"status": status}
-	if from := historyBoundary(flagStr(f, "from"), config); from != nil {
+	if from := historyRawDate(flagStr(f, "from")); from != nil {
 		payload["from"] = *from
 	} else {
 		payload["from"] = nil
 	}
-	if to := historyBoundary(flagStr(f, "to"), config); to != nil {
+	if to := historyRawDate(flagStr(f, "to")); to != nil {
 		payload["to"] = *to
 	} else {
 		payload["to"] = nil
@@ -560,7 +571,7 @@ func cmdRead(f flags) error {
 	weekStart := startOfSiteWeek(parsed, config.WeekStartsOn)
 	return withBridge(30000, func(client *BridgeDaemonClient) error {
 		var report SavedReport
-		if err := client.Request("historyRead", map[string]any{"week": weekStart}, 120000, &report); err != nil {
+		if err := client.Request("historyRead", map[string]any{"week": weekStart, "within": parsed}, 120000, &report); err != nil {
 			return err
 		}
 		fmt.Println(FormatSavedReport(report))
@@ -592,8 +603,12 @@ func cmdAudit(f flags) error {
 			if err != nil {
 				return err
 			}
+			within, err := parseWeekArg(week)
+			if err != nil {
+				return err
+			}
 			var report SavedReport
-			if err := client.Request("historyRead", map[string]any{"week": weekStart}, 120000, &report); err != nil {
+			if err := client.Request("historyRead", map[string]any{"week": weekStart, "within": within}, 120000, &report); err != nil {
 				return err
 			}
 			fmt.Println(FormatAuditResult(auditOne(report, weekStart), &report))
@@ -646,15 +661,15 @@ func cmdSearch(f flags) error {
 	if query == "" {
 		return fmt.Errorf("usage: search --query <text> [--from <date>] [--to <date>] [--limit <n>]")
 	}
-	config, err := loadConfig(nil)
+	_, err := loadConfig(nil)
 	if err != nil {
 		return err
 	}
 	payload := map[string]any{"query": query, "from": nil, "to": nil, "limit": nil}
-	if from := historyBoundary(flagStr(f, "from"), config); from != nil {
+	if from := historyRawDate(flagStr(f, "from")); from != nil {
 		payload["from"] = *from
 	}
-	if to := historyBoundary(flagStr(f, "to"), config); to != nil {
+	if to := historyRawDate(flagStr(f, "to")); to != nil {
 		payload["to"] = *to
 	}
 	limit, err := parseOptionalLimit(f)

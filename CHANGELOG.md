@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.7] - 2026-12-23
+
+### Fixed
+
+- **History lookup no longer assumes Saturday week starts.** Found in
+  pilot feedback from a tenant whose weeks start on a different day:
+  `timesheet_read` failed to find a week the user plainly had, and
+  `timesheet_search` reported zero saved timesheets in a range that did
+  contain one. `timesheet_read` now finds the week containing the given
+  date, history and search ranges match weeks by overlap instead of by
+  start date, and a miss reports the nearest saved weeks so the agent can
+  correct itself in one step.
+
 ## [0.3.6] - 2026-12-22
 
 ### Changed

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const serverVersion = "0.3.6"
+const serverVersion = "0.3.7"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +
@@ -541,20 +541,20 @@ func mcpTools() []mcpTool {
 				}
 				payload := map[string]any{"limit": nil, "status": strOr(argStringPtr(args, "status"), "all")}
 				if v := argString(args, "from"); v != "" {
-					boundary, err := historyWeekBoundary(v)
+					parsed, err := parseWeekArg(v)
 					if err != nil {
 						return errResult(err)
 					}
-					payload["from"] = boundary
+					payload["from"] = parsed
 				} else {
 					payload["from"] = nil
 				}
 				if v := argString(args, "to"); v != "" {
-					boundary, err := historyWeekBoundary(v)
+					parsed, err := parseWeekArg(v)
 					if err != nil {
 						return errResult(err)
 					}
-					payload["to"] = boundary
+					payload["to"] = parsed
 				} else {
 					payload["to"] = nil
 				}
@@ -585,7 +585,7 @@ func mcpTools() []mcpTool {
 				}
 				weekStart := startOfSiteWeek(parsed, mcpConfig.WeekStartsOn)
 				var report SavedReport
-				if err := bridge.Request("historyRead", map[string]any{"week": weekStart}, 120000, &report); err != nil {
+				if err := bridge.Request("historyRead", map[string]any{"week": weekStart, "within": parsed}, 120000, &report); err != nil {
 					return errResult(err)
 				}
 				return ok(FormatSavedReport(report))
@@ -625,8 +625,12 @@ func mcpTools() []mcpTool {
 					if err != nil {
 						return errResult(err)
 					}
+					within, err := parseWeekArg(week)
+					if err != nil {
+						return errResult(err)
+					}
 					var report SavedReport
-					if err := bridge.Request("historyRead", map[string]any{"week": weekStart}, 120000, &report); err != nil {
+					if err := bridge.Request("historyRead", map[string]any{"week": weekStart, "within": within}, 120000, &report); err != nil {
 						return errResult(err)
 					}
 					return ok(FormatAuditResult(auditOne(report, weekStart), &report))
@@ -680,8 +684,8 @@ func mcpTools() []mcpTool {
 				"Use this when you are unsure how a label was booked before — but ask the user first whether you should search their history, then confirm any candidate mapping with them before applying or saving it.",
 			Schema: objectSchema(map[string]any{
 				"query": strProp("Text to find in saved time entries."),
-				"from":  strProp("Only scan timesheets starting on/after this date."),
-				"to":    strProp("Only scan timesheets starting on/before this date."),
+				"from":  strProp("Only scan timesheets whose week overlaps this date range (from)."),
+				"to":    strProp("Only scan timesheets whose week overlaps this date range (to)."),
 				"limit": map[string]any{"type": "integer", "exclusiveMinimum": 0, "description": "Maximum number of saved timesheets to scan. Default 12 recent, or 52 with a date range."},
 			}, []string{"query"}),
 			Handler: func(args map[string]json.RawMessage) toolResult {
@@ -695,18 +699,18 @@ func mcpTools() []mcpTool {
 				}
 				payload := map[string]any{"query": query, "from": nil, "to": nil, "limit": nil}
 				if v := argString(args, "from"); v != "" {
-					boundary, err := historyWeekBoundary(v)
+					parsed, err := parseWeekArg(v)
 					if err != nil {
 						return errResult(err)
 					}
-					payload["from"] = boundary
+					payload["from"] = parsed
 				}
 				if v := argString(args, "to"); v != "" {
-					boundary, err := historyWeekBoundary(v)
+					parsed, err := parseWeekArg(v)
 					if err != nil {
 						return errResult(err)
 					}
-					payload["to"] = boundary
+					payload["to"] = parsed
 				}
 				if limit := argIntPtr(args, "limit"); limit != nil {
 					payload["limit"] = *limit

@@ -404,12 +404,35 @@ async function gotoHistoryListPage(tabId, direction, expectedPage) {
   return state;
 }
 
+function isoAddDays(iso, days) {
+  const d = new Date(iso + "T00:00:00Z");
+  if (Number.isNaN(d.getTime())) return iso;
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function rowWeekEnd(row) {
+  return row?.end && /^\d{4}-\d{2}-\d{2}$/.test(row.end) ? row.end : isoAddDays(row?.start || "", 6);
+}
+
+function rowContainsDate(row, iso) {
+  return Boolean(row?.start && iso && row.start <= iso && iso <= rowWeekEnd(row));
+}
+
+function rowOverlapsRange(row, from, to) {
+  if (!row?.start) return false;
+  if (from && rowWeekEnd(row) < from) return false;
+  if (to && row.start > to) return false;
+  return true;
+}
+
 async function collectHistoryRows(tabId, options) {
   const status = options.status || "all";
   const from = options.from || null;
   const to = options.to || null;
   const limit = Number(options.limit) > 0 ? Number(options.limit) : null;
   const findStart = options.findStart || null;
+  const within = options.within || null;
 
   await prepareHistoryLayout(tabId, status);
   let state = await tabCommand(tabId, "listRead");
@@ -423,24 +446,29 @@ async function collectHistoryRows(tabId, options) {
     const pageRows = Array.isArray(state.rows) ? state.rows : [];
     for (const row of pageRows) {
       if (!row.timesheetId || collected.has(row.timesheetId)) continue;
-      if (findStart) {
+      if (within) {
+        if (rowContainsDate(row, within)) collected.set(row.timesheetId, row);
+      } else if (findStart) {
         if (row.start === findStart) collected.set(row.timesheetId, row);
       } else {
-        if (from && row.start && row.start < from) continue;
-        if (to && row.start && row.start > to) continue;
+        if (!rowOverlapsRange(row, from, to)) continue;
         collected.set(row.timesheetId, row);
       }
     }
-    if (findStart && collected.size > 0) break;
-    if (!findStart && limit && collected.size >= limit) break;
+    if (!within && findStart && collected.size > 0) break;
+    if (!within && !findStart && limit && collected.size >= limit) break;
 
     const currentPage = state.pager?.page || 1;
     const starts = pageRows.map((row) => row.start).filter(Boolean).sort();
     const minStart = starts[0] || null;
     const maxStart = starts[starts.length - 1] || null;
-    if (findStart) {
+    if (within) {
+      // Paging walks newest to oldest; once this page's oldest week ends
+      // before the target date, older pages cannot contain it either.
+      if (minStart && isoAddDays(minStart, 6) < within) break;
+    } else if (findStart) {
       if ((minStart && minStart < findStart) || (maxStart && maxStart < findStart)) break;
-    } else if (from && minStart && minStart < from) {
+    } else if (from && minStart && isoAddDays(minStart, 6) < from) {
       break;
     }
     if (currentPage <= 1) break;
@@ -548,13 +576,30 @@ function statusPriority(status) {
 
 async function historyRead(payload = {}) {
   const week = String(payload?.week || "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) {
-    throw new Error(`Invalid week start "${week}". Use YYYY-MM-DD.`);
+  const withinRaw = String(payload?.within || "").trim();
+  const within = /^\d{4}-\d{2}-\d{2}$/.test(withinRaw) ? withinRaw : week;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(within)) {
+    throw new Error(`Invalid week date "${payload?.within || week}". Use YYYY-MM-DD.`);
   }
   const { tabId } = await openTimesheetListTab();
   try {
-    const rows = await collectHistoryRows(tabId, { status: "all", findStart: week });
-    if (!rows.length) throw new Error(`No timesheet found for the week starting ${week}.`);
+    const rows = await collectHistoryRows(tabId, { status: "all", within, findStart: week });
+    if (!rows.length) {
+      let hint = "";
+      try {
+        const probe = await collectHistoryRows(tabId, {
+          status: "all",
+          from: isoAddDays(within, -21),
+          to: isoAddDays(within, 21),
+          limit: 6,
+        });
+        probe.sort((a, b) => Math.abs(Date.parse(a.start) - Date.parse(within)) - Math.abs(Date.parse(b.start) - Date.parse(within)));
+        if (probe.length) {
+          hint = ` Nearest saved weeks: ${probe.slice(0, 3).map((r) => `${r.start}${r.end ? " to " + r.end : ""} (${r.status || "?"})`).join(", ")}. Call timesheet_history to list available weeks.`;
+        }
+      } catch {}
+      throw new Error(`No timesheet found for the week containing ${within}.${hint}`);
+    }
     const report = await readHistoryWeek(tabId, rows);
     return { ...report, listRow: rows[0] };
   } finally {
@@ -578,7 +623,7 @@ async function historyReadMany(payload = {}) {
     });
     const reports = [];
     for (const week of weeks) {
-      const candidates = rows.filter((row) => row.start === week);
+      const candidates = rows.filter((row) => rowContainsDate(row, week));
       if (!candidates.length) {
         reports.push({ week, error: "No saved timesheet found." });
         continue;
