@@ -505,7 +505,11 @@ func (s *BridgeServer) isStopped() bool {
 func (s *BridgeServer) statusInternal() BridgeStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.controlConn != nil {
+	// controlConn is overloaded: on a follower it is the uplink dialed to
+	// the owner in connectControl, while on the owner it is a downlink to a
+	// follower. Only a follower (no httpServer of its own) reports the
+	// proxy status; the owner falls through to its real extension status.
+	if s.controlConn != nil && s.httpServer == nil {
 		if s.proxyStatus != nil {
 			return *s.proxyStatus
 		}

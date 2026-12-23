@@ -40,5 +40,22 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Coverage ratchet (internal/app)
+        shell: bash
+        run: |
+          go test ./internal/app/ -coverprofile=coverage.out -count=1
+          coverage=$(go tool cover -func=coverage.out | awk '/^total:/ {sub(/%/, "", $NF); print $NF}')
+          echo "internal/app statement coverage: ${coverage}% (minimum: 21%)"
+          if [ -z "$coverage" ]; then
+            echo "could not parse total coverage from go tool cover output"
+            exit 1
+          fi
+          if awk -v cov="$coverage" 'BEGIN { exit (cov + 0 < 21) }'; then
+            :
+          else
+            echo "internal/app coverage ${coverage}% is below the 21% ratchet"
+            exit 1
+          fi
+
       - name: Build
         run: go build -trimpath -ldflags "-s -w" -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets
