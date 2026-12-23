@@ -102,14 +102,17 @@ Copy this prompt into your AI assistant (the client you already use). It downloa
 ```text
 Set up the SuiteProjects Timesheets MCP server on this machine.
 
-1. Go to https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest and download the binary matching this OS/architecture:
-   - macOS Apple Silicon: suiteprojects-timesheets-darwin-arm64
-   - macOS Intel: suiteprojects-timesheets-darwin-amd64
-   - Linux x86_64: suiteprojects-timesheets-linux-amd64
-   - Linux ARM64: suiteprojects-timesheets-linux-arm64
-   - Windows x86_64: suiteprojects-timesheets-windows-amd64.exe
-   Also download SHA256SUMS and verify the binary (sha256sum -c SHA256SUMS) before running it. If verification fails, stop and tell me.
-2. Install it to a stable per-user location (macOS/Linux: ~/.local/bin/suiteprojects-timesheets, chmod +x; Windows: %LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe). Do not leave it in Downloads.
+1. Install the binary, preferring a package manager when available:
+   - macOS with Homebrew: brew install psampir/tap/suiteprojects-timesheets
+   - Windows with Scoop: scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp (once), then scoop install suiteprojects-timesheets
+   - Otherwise download from https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest the binary matching this OS/architecture:
+     - macOS Apple Silicon: suiteprojects-timesheets-darwin-arm64
+     - macOS Intel: suiteprojects-timesheets-darwin-amd64
+     - Linux x86_64: suiteprojects-timesheets-linux-amd64
+     - Linux ARM64: suiteprojects-timesheets-linux-arm64
+     - Windows x86_64: suiteprojects-timesheets-windows-amd64.exe
+     Also download SHA256SUMS and verify the binary (sha256sum -c SHA256SUMS) before running it. If verification fails, stop and tell me.
+2. Confirm the binary runs from a stable path (the package manager bin directory, or for a manual install macOS/Linux: ~/.local/bin/suiteprojects-timesheets, chmod +x; Windows manual: %LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe). Do not leave a manual download in Downloads.
 3. Run: suiteprojects-timesheets setup
    It writes ~/.suiteprojects-mcp/config.json, extracts the browser extension, and prints an MCP client snippet with the correct absolute path.
 4. Add this server to YOUR OWN MCP client configuration (the client you are running in now), using the snippet from step 3 and your client's correct format (e.g. OpenCode uses mcp.servers with command as an array). Show me the exact config entry before writing it.
