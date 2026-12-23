@@ -347,8 +347,14 @@ try {
     const popup = await context.newPage();
     await popup.goto("chrome-extension://" + extId + "/popup.html");
     await popup.waitForSelector("#save");
+    // The token field sits inside the collapsed Connection settings
+    // details; read its value via evaluate (inputValue visibility waits
+    // fail on collapsed content) and keep the details closed so the
+    // capture shows the collapsed main view.
     await waitFor(async () => {
-      const v = await popup.inputValue("#token").catch(() => "");
+      const v = await popup
+        .evaluate(() => document.getElementById("token")?.value ?? "")
+        .catch(() => "");
       return v === token ? v : null;
     }, 10000, "auto-provisioned token in popup");
     const genericizePopup = async () => {
@@ -359,6 +365,8 @@ try {
           "acme.app.netsuitesuiteprojectspro.com";
         document.getElementById("tabError").textContent = "";
         document.getElementById("port").value = "37421";
+        const details = document.getElementById("connSettings");
+        if (details) details.open = false;
       }).catch(() => {});
     };
     await genericizePopup();

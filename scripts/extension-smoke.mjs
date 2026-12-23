@@ -231,12 +231,30 @@ try {
   const popup = await context.newPage();
   await popup.goto("chrome-extension://" + extId + "/popup.html");
   await popup.waitForSelector("#save");
+  const connState = await popup
+    .evaluate(() => {
+      const details = document.getElementById("connSettings");
+      return {
+        reloadExists: Boolean(document.getElementById("reloadExt")),
+        connOpen: details ? details.open : null,
+      };
+    })
+    .catch(() => ({ reloadExists: false, connOpen: null }));
+  check(
+    "popup: #reloadExt exists and #connSettings starts closed",
+    connState.reloadExists === true && connState.connOpen === false,
+    JSON.stringify(connState),
+  );
   // No manual port/token entry: setup provisioned them into the extracted
-  // extension folder and the background adopts them at startup.
+  // extension folder and the background adopts them at startup. Read the
+  // token value via evaluate: the field sits inside the collapsed
+  // Connection settings details, where inputValue visibility waits fail.
   let autoToken = null;
   try {
     autoToken = await waitFor(async () => {
-      const v = await popup.inputValue("#token").catch(() => "");
+      const v = await popup
+        .evaluate(() => document.getElementById("token")?.value ?? "")
+        .catch(() => "");
       return v === token ? v : null;
     }, 10000, "auto-provisioned token in popup");
   } catch {}

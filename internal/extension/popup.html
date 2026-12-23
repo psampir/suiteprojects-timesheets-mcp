@@ -21,30 +21,33 @@
       <div id="status" class="status">Loading…</div>
     </div>
 
-    <label>Port
-      <input id="port" type="number" min="1" max="65535" value="37421">
-    </label>
-    <label>Token
-      <input id="token" type="password" placeholder="Paste from timesheet_bridge_status" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="field-note">Provisioned by <code>setup</code> when available — manual entry is a fallback.</div>
-    <label>Your timesheet site (only for non-standard tenants)
-      <textarea id="siteUrl" rows="2" placeholder="Paste the timesheet URL, e.g. https://your-tenant.example.com" autocomplete="off" spellcheck="false"></textarea>
-    </label>
-    <div id="origins" class="allowed"></div>
-
     <div id="extUpdate" class="field-note" hidden>Extension files were updated on disk. Reload to apply.</div>
 
     <div class="actions">
       <button id="save" class="primary">Save &amp; Connect</button>
       <button id="reconnect">Reconnect</button>
+    </div>
+    <div class="actions actions-full">
       <button id="reloadExt">Reload extension</button>
     </div>
 
+    <details id="connSettings">
+      <summary>Connection settings</summary>
+      <label>Port
+        <input id="port" type="number" min="1" max="65535" value="37421">
+      </label>
+      <label>Token
+        <input id="token" type="password" placeholder="Paste from timesheet_bridge_status" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="field-note">Provisioned by <code>setup</code> when available — manual entry is a fallback.</div>
+      <label>Your timesheet site (only for non-standard tenants)
+        <textarea id="siteUrl" rows="2" placeholder="Paste the timesheet URL, e.g. https://your-tenant.example.com" autocomplete="off" spellcheck="false"></textarea>
+      </label>
+    </details>
+    <div id="origins" class="allowed"></div>
+
     <p class="hint">
-      Standard *.netsuitesuiteprojectspro.com tenants work automatically; for any other
-      tenant host, paste its timesheet URL above and allow access. This extension only fills the draft;
-      it has no Save or Submit command. You review and submit on the website yourself.
+      Fills the draft only. Non-standard tenant? Open Connection settings and paste its URL. You review and submit.
     </p>
   </div>
 
