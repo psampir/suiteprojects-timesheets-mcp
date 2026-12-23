@@ -19,12 +19,12 @@ path anywhere in the server, CLI, or extension.
   4. Watch the Release run, then replace the generated notes with hand
      written ones (`gh release edit vX.Y.Z --notes-file <file>`), download
      the assets to a temp dir, and verify with `sha256sum -c SHA256SUMS`.
-  5. Bump `bucket/suiteprojects-timesheets.json` (version and the Windows
-     hash from the published `SHA256SUMS`), commit on `dev`, merge to `main`,
-     and dispatch `update-cask.yml` in `psampir/homebrew-tap`; verify the
-     formula version moved. The tap workflow is the living source for
-     formula hashes after seeding; do not hand-edit them in this repo's
-     `packaging/` copy.
+  5. Bump `bucket/suiteprojects-timesheets.json` (version and both Windows
+     hashes, `64bit` and `arm64`, from the published `SHA256SUMS`), commit on
+     `dev`, merge to `main`, and dispatch `update-cask.yml` in
+     `psampir/homebrew-tap`; verify the formula version moved. The tap
+     workflow is the living source for formula hashes after seeding; do not
+     hand-edit them in this repo's `packaging/` copy.
   6. The Pages workflow deploys `site/` on pushes to `main` that touch
      `site/**` or `docs/images/**` (it copies the images in at deploy time).
      Verify the live URL returns 200. macOS is not in the CI matrix because
@@ -53,11 +53,13 @@ content script -> the signed-in SuiteProjects tab.
 - `cmd/suiteprojects-timesheets/main.go`: thin entry point into
   `internal/app.RunMain` (no args = MCP server over stdio, subcommand =
   CLI, hidden `__bridge-daemon` = detached daemon).
-- `internal/app/mcp.go`: the 13 MCP tools and bridge glue (`requireBridge`
-  spawns the daemon; `describeBridge` backs `timesheet_bridge_status`).
+- `internal/app/mcp.go`: the 13 MCP tools and bridge glue
+  (`ensureCurrentBridgeClient` spawns the daemon or replaces an outdated
+  one; `describeBridge` backs `timesheet_bridge_status`).
 - `internal/app/cli.go`: CLI commands including `setup` and `doctor`.
 - `internal/app/bridge.go`: WebSocket server and message protocol
-  (hello/ping/pong/request/response, control role for follower servers).
+  (welcome/hello/ping/pong/request/response, control role for follower
+  servers; welcome and ping carry the daemon version).
 - `internal/app/daemon.go`: on-demand daemon lifecycle, idle shutdown,
   HTTP control API (`/status`, `/request`, `/shutdown`).
 - `internal/app/config.go`: config loading and env overrides.
@@ -68,10 +70,18 @@ content script -> the signed-in SuiteProjects tab.
 ## Bridge daemon and token model
 
 - The daemon is lazy: it spawns on the first bridge tool call (including
-  `timesheet_bridge_status` and CLI commands via `withBridge`, and `doctor`
-  since 0.3.4) and exits after an idle timeout (default 10 minutes;
-  `SUITEPROJECTS_DAEMON_IDLE_MINUTES=0` disables). All MCP sessions share
-  one daemon; newcomers join as control followers.
+  `timesheet_bridge_status`, the preview handler, and CLI commands via
+  `withBridge`; `doctor` spawns it too since 0.3.4 but deliberately does
+  not replace an existing one). It exits after an idle timeout (default
+  10 minutes; `SUITEPROJECTS_DAEMON_IDLE_MINUTES=0` disables), although
+  extension pongs every 15 seconds touch its activity timer, so a
+  connected extension keeps it alive indefinitely. All MCP sessions share
+  one daemon and newcomers join as control followers, unless their own
+  version is newer than the daemon's reported `serverVersion` (or the
+  daemon predates the field): then the older daemon is shut down via
+  `/shutdown` and replaced with the current binary on first bridge use.
+  A newer daemon is never downgraded. `timesheet_bridge_status` prints
+  the daemon's version, not the follower's.
 - Token lives in `<dataDir>/bridge-token` (mode 0600). Never print it in
   chat, logs shared externally, or commits.
 - `setup` writes `provision.json` (port + token, 0600) into the extracted
@@ -136,6 +146,16 @@ Hard rules:
   by re-injecting itself once (see `sendToTab` in `background.js`).
 - History commands can anchor on the timesheets list tab; list reads
   enrich `openWeeks` from a temporary Open-layout tab when needed.
+- The popup version line shows the loaded extension version and the
+  daemon's Server version (from `welcome`/`ping`); the Server segment is
+  hidden when disconnected or when an older daemon sends no version.
+  When newer files are on disk than the loaded extension, the popup
+  shows a red note naming both versions and a red-outlined Reload
+  button.
+- Phase selection in `content.js` tolerates tenant numbering prefixes
+  (for example `4: Platform Engineer`): exact match first, then a unique
+  stripped-prefix match, then a unique inclusion match; ambiguous stays
+  unmatched. Plain phase names from history must keep working.
 - The English UI is currently required by the DOM selectors.
 
 ## Development checks
@@ -162,7 +182,10 @@ Hard rules:
   template rows. The before capture has completely empty hour cells.
   Filled cells whose entry carries a JIRA ID or notes show the dark
   petrol notes flag; grey means no ticket/description. The fixture
-  genericizes popup title/host/port visually; the token stays masked.
+  genericizes popup title/host/port visually; the token stays masked. It
+  also waits for the Server segment of the popup version line before
+  capturing, because a restarted MV3 worker only relearns the daemon
+  version from the next heartbeat ping.
 - One logo master, `assets/logo.svg`, is rendered into the extension
   icons at every size. The site header, the
   favicon in `site/index.html`, and the fixture's mock brand are separate
@@ -186,8 +209,10 @@ Hard rules:
   pipe capture does not wait for an EOF that never comes while the daemon
   holds the pipe.
 - If the bridge behaves like an older version, check who is listening on
-  the bridge and daemon ports. A stale daemon from an older install can
-  hold the ports and shadow the new binary.
+  the bridge and daemon ports (`lsof`, process start time). A stale
+  daemon from an older install can hold the ports and shadow the new
+  binary; current MCP and CLI bridge calls replace an older or
+  versionless daemon automatically, but `doctor` deliberately does not.
 - Replace an installed binary by rename (copy to a temp file in the same
   directory, then rename over the target), never by copying over it in
   place while MCP servers run from that path. In-place overwrites make
