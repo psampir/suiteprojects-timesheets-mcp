@@ -117,6 +117,11 @@
   }
   .pkg code { color: var(--accent); font-weight: 700; }
   .panel a { color: var(--accent); font-weight: 600; }
+  .updating { max-width: 600px; margin: 0 auto; }
+  .updating h3 { margin: 0 0 8px; font-size: 16px; }
+  .updating p { color: var(--muted); font-size: 14.5px; margin: 0 0 10px; }
+  .updating p:last-child { margin-bottom: 0; }
+  .updating b { color: var(--ink); }
   .codewrap { position: relative; margin: 14px 0; }
   .codeblock {
     background: var(--code-bg); color: var(--code-ink);
@@ -356,10 +361,6 @@
       <p><b style="color:var(--ink)">Next: load the browser extension.</b> <code>setup</code> extracted it to <code>%USERPROFILE%\.suiteprojects-mcp\extension</code>. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked, and select that folder. Then open your weekly timesheet tab and click the extension icon: port and token are already provisioned, so the popup connects on its own. After an update, restart your MCP client and click <b>Reload extension</b> in the popup.</p>
     </div>
 
-    <div style="max-width:640px;margin:22px auto 0">
-      <p style="color:var(--muted);font-size:14.5px"><b style="color:var(--ink)">Updating.</b> Update the binary with <code>brew upgrade</code> (macOS/Linux) or <code>scoop update</code> (Windows); manual installs verify <code>SHA256SUMS</code> and replace by rename, not copy over. Restart your MCP client; it replaces a bridge daemon running an older version, so no manual daemon restart is needed. Then open the extension popup: its version line shows the Extension and Server versions, and a red note means newer files are on disk, so click <b>Reload extension</b> to apply them. Full steps are in the <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/blob/main/docs/setup.md#updating">setup guide</a>.</p>
-    </div>
-
     <details style="max-width:640px;margin:22px auto 0">
       <summary style="cursor:pointer;font-weight:700;text-align:center">Or let your agent do the setup: copy this prompt into your AI assistant</summary>
       <div class="codewrap"><button class="copybtn" type="button">Copy</button><div class="codeblock" style="text-align:left">Set up the SuiteProjects Timesheets MCP server on this machine.
@@ -385,6 +386,13 @@
     </details>
 
     <p class="sub" style="margin-top:18px">Prefer to build it yourself? <code>go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets</code> (Go 1.24+). Details in the <a href="https://github.com/psampir/suiteprojects-timesheets-mcp#development">README</a>.</p>
+
+    <div class="updating" id="updating">
+      <h3>Updating</h3>
+      <p><b>1. Update the binary.</b> Run <code>brew upgrade suiteprojects-timesheets</code> (macOS/Linux) or <code>scoop update suiteprojects-timesheets</code> (Windows). Manual installs verify <code>SHA256SUMS</code> and replace by rename, not copy over.</p>
+      <p><b>2. Restart your MCP client.</b> The server refreshes the extracted extension folder when versions differ and replaces a bridge daemon running an older version, so no manual daemon restart is needed.</p>
+      <p><b>3. Check the extension popup.</b> Its version line shows the Extension and Server versions. If the red note says newer files are on disk, click <b>Reload extension</b> to apply them. Full steps are in the <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/blob/main/docs/setup.md#updating">setup guide</a>.</p>
+    </div>
   </section>
 
   <section id="safety" class="reveal">
