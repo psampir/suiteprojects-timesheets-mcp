@@ -267,6 +267,38 @@ try {
     }, 15000, "extension connect");
   } catch {}
   check("extension connects to bridge daemon (auto-provisioned)", connected?.connected === true);
+  // Version line: extension version from the loaded manifest, server
+  // version from the welcome the real daemon sent (the built binary
+  // carries the serverVersion constant from mcp.go).
+  const extManifest = JSON.parse(fs.readFileSync(path.join(EXT_DIR, "manifest.json"), "utf8"));
+  const serverVersionMatch = fs
+    .readFileSync(path.join(ROOT, "internal/app/mcp.go"), "utf8")
+    .match(/const serverVersion = "([^"]+)"/);
+  const expectedServerVersion = serverVersionMatch ? serverVersionMatch[1] : null;
+  let versionLine = null;
+  try {
+    versionLine = await waitFor(async () => {
+      const state = await popup
+        .evaluate(() => {
+          const el = document.getElementById("versions");
+          return el ? { hidden: el.hidden, text: el.textContent } : null;
+        })
+        .catch(() => null);
+      return state &&
+        !state.hidden &&
+        extManifest.version &&
+        state.text.includes("Extension " + extManifest.version) &&
+        expectedServerVersion &&
+        state.text.includes("Server " + expectedServerVersion)
+        ? state.text
+        : null;
+    }, 10000, "popup version line");
+  } catch {}
+  check(
+    "popup version line shows Extension and Server versions",
+    Boolean(versionLine),
+    versionLine || `expected Extension ${extManifest.version} and Server ${expectedServerVersion}`,
+  );
   await popup.click("#save").catch(() => {});
   await popup.close();
 
@@ -337,6 +369,44 @@ try {
 
   const read2 = await daemonRequest("read", {});
   check("read-after-fill: entry present", read2.ok === true && (read2.data?.entries ?? []).some((e) => e.hours === 3 && e.date === "2026-12-07"), JSON.stringify(read2.data?.entries));
+
+  // Mismatch note: rewrite the on-disk manifest in the loaded copy, then
+  // reopen the popup. popup.js fetches the folder manifest and compares
+  // it with the loaded version.
+  try {
+    const manifestPath = path.join(EXT_DIR, "manifest.json");
+    const originalManifest = fs.readFileSync(manifestPath, "utf8");
+    const previous = JSON.parse(originalManifest);
+    const expectedNote = `Extension files 9.9.9 are on disk, loaded ${previous.version}. Reload to apply.`;
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...previous, version: "9.9.9" }, null, 2));
+    const popup2 = await context.newPage();
+    await popup2.goto("chrome-extension://" + extId + "/popup.html");
+    await popup2.waitForSelector("#extUpdate");
+    let mismatch = null;
+    try {
+      mismatch = await waitFor(async () => {
+        const state = await popup2
+          .evaluate(() => {
+            const note = document.getElementById("extUpdate");
+            const btn = document.getElementById("reloadExt");
+            return note
+              ? { hidden: note.hidden, text: note.textContent, pending: btn ? btn.classList.contains("reload-pending") : false }
+              : null;
+          })
+          .catch(() => null);
+        return state && !state.hidden && state.pending && state.text === expectedNote ? state : null;
+      }, 8000, "extUpdate mismatch note");
+    } catch {}
+    check(
+      "popup mismatch note shows folder/loaded versions and marks Reload",
+      Boolean(mismatch),
+      mismatch ? mismatch.text : `expected: ${expectedNote}`,
+    );
+    fs.writeFileSync(manifestPath, originalManifest);
+    await popup2.close().catch(() => {});
+  } catch (err) {
+    check("popup mismatch note shows folder/loaded versions and marks Reload", false, err.message);
+  }
 } catch (err) {
   check("harness completed without exception", false, err.stack || err.message);
 } finally {

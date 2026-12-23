@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const serverVersion = "0.3.9"
+const serverVersion = "0.3.10"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +
@@ -105,7 +105,7 @@ func describeBridge() string {
 		)
 		return strings.Join(nonEmpty(lines), "\n")
 	}
-	lines := []string{"Bridge: **connected**.", fmt.Sprintf("Port: `%d`", status.Port)}
+	lines := []string{"Bridge: **connected**.", fmt.Sprintf("Port: `%d`", status.Port), "Server: " + serverVersion}
 	if status.Client != nil {
 		if status.Client.Version != nil {
 			lines = append(lines, "Extension: "+*status.Client.Version)

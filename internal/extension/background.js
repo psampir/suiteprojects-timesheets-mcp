@@ -39,6 +39,15 @@ async function queryTimesheetTabs() {
 }
 let status = "disconnected";
 let lastError = null;
+let serverVersion = null;
+
+function noteServerVersion(value) {
+  if (typeof value !== "string") return;
+  const version = value.trim();
+  if (!version || serverVersion === version) return;
+  serverVersion = version;
+  chrome.runtime.sendMessage({ type: "bridgeStatusChanged" }).catch(() => {});
+}
 
 function setStatus(next, error = null) {
   status = next;
@@ -86,6 +95,7 @@ function connect() {
     return;
   }
   clearTimeout(reconnectTimer);
+  serverVersion = null;
   const url = `ws://127.0.0.1:${config.port}/?token=${encodeURIComponent(config.token)}`;
   setStatus("connecting");
   let socket;
@@ -124,6 +134,9 @@ function connect() {
     } catch {
       return;
     }
+    if (message?.type === "welcome" || message?.type === "ping") {
+      noteServerVersion(message.version);
+    }
     if (message?.type === "ping") {
       // Server heartbeat keeps the MV3 service worker alive and lets the
       // daemon notice a dead socket. Reply so both sides see traffic.
@@ -151,6 +164,7 @@ function connect() {
   socket.onclose = () => {
     if (ws !== socket) return;
     ws = null;
+    serverVersion = null;
     setStatus("disconnected");
     scheduleReconnect();
   };
@@ -701,6 +715,7 @@ async function getStatus() {
     token: config.token,
     siteOrigins: config.siteOrigins || [],
     version: BRIDGE_VERSION,
+    serverVersion,
     lastError,
     tab,
   };
@@ -776,6 +791,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
       // Socket is stale; reconnect below.
       try { ws.close(); } catch {}
       ws = null;
+      serverVersion = null;
       scheduleReconnect();
     }
   } else {

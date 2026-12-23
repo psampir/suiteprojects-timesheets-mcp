@@ -141,6 +141,9 @@ func readBridgeWelcome(t *testing.T, conn *websocket.Conn, port int) {
 	if msg.Ts != int64(port) {
 		t.Fatalf("welcome ts = %d, want bridge port %d", msg.Ts, port)
 	}
+	if msg.Version != serverVersion {
+		t.Fatalf("welcome version = %q, want serverVersion %q", msg.Version, serverVersion)
+	}
 }
 
 func sendBridgeHello(t *testing.T, conn *websocket.Conn, pageURL string, title string, version string) {

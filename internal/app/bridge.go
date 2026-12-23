@@ -262,7 +262,7 @@ func (s *BridgeServer) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	s.lastDisconnect = nil
 	s.mu.Unlock()
 	logData("bridge extension connected", map[string]any{"origin": origin})
-	_ = s.writeJSON(conn, bridgeMessage{Type: "welcome", Ts: int64(s.Port)})
+	_ = s.writeJSON(conn, bridgeMessage{Type: "welcome", Ts: int64(s.Port), Version: serverVersion})
 	go s.heartbeat(conn, done)
 	go s.readLoop(conn, false)
 }
@@ -281,7 +281,7 @@ func (s *BridgeServer) heartbeat(conn *websocket.Conn, done chan struct{}) {
 			if current != conn {
 				return
 			}
-			if err := s.writeJSON(conn, bridgeMessage{Type: "ping", Ts: time.Now().UnixMilli()}); err != nil {
+			if err := s.writeJSON(conn, bridgeMessage{Type: "ping", Ts: time.Now().UnixMilli(), Version: serverVersion}); err != nil {
 				return
 			}
 		}

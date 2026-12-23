@@ -111,6 +111,7 @@ Set up the SuiteProjects Timesheets MCP server on this machine.
      - Linux x86_64: suiteprojects-timesheets-linux-amd64
      - Linux ARM64: suiteprojects-timesheets-linux-arm64
      - Windows x86_64: suiteprojects-timesheets-windows-amd64.exe
+     - Windows ARM64: suiteprojects-timesheets-windows-arm64.exe
      Also download SHA256SUMS and verify the binary (sha256sum -c SHA256SUMS) before running it. If verification fails, stop and tell me.
 2. Confirm the binary runs from a stable path (the package manager bin directory, or for a manual install macOS/Linux: ~/.local/bin/suiteprojects-timesheets, chmod +x; Windows manual: %LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe). Do not leave a manual download in Downloads.
 3. Run: suiteprojects-timesheets setup
@@ -149,7 +150,11 @@ On Windows use the `.exe` path, e.g. `"C:\\path\\to\\suiteprojects-timesheets.ex
 
 ## Updating
 
-`brew upgrade suiteprojects-timesheets` (macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows) replaces the binary; manual installs download the new asset, verify `SHA256SUMS`, and replace the old binary by rename (temp file in the same folder, then rename over it) rather than copying over it in place. Either way, restart the MCP client afterwards: the server refreshes the extracted extension folder automatically when its version differs, and the popup's **Reload extension** button applies the new files. Details in [docs/setup.md](docs/setup.md#updating).
+1. Update the binary: `brew upgrade suiteprojects-timesheets` (macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows); manual installs verify `SHA256SUMS` and replace by rename (temp file, then rename over), not copy over in place.
+2. Restart the MCP client: on startup the server refreshes the extracted extension folder when versions differ.
+3. Open the extension popup: the version line shows the Extension and Server versions, and if the red note says newer files are on disk, click **Reload extension** to apply.
+
+Details in [docs/setup.md](docs/setup.md#updating).
 
 ## Entries
 
@@ -320,7 +325,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.3.9. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.3.10. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 

@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.10] - 2026-12-23
+
+### Added
+
+- **Popup shows Extension and Server versions.** The server sends its
+  version on the bridge welcome and heartbeat, the extension stores it,
+  and the popup renders one muted line under the status pill.
+  `timesheet_bridge_status` now prints the Server version next to the
+  Extension version, so mismatches are visible from the agent side too.
+- **Stale loaded extension is hard to miss.** When newer extension files
+  are on disk, the popup note names both versions in the error palette
+  and the Reload extension button gets a red outline, replacing the old
+  muted one-line hint.
+- **Windows ARM64 is built and served.** Releases and `make dist` now
+  include a native `suiteprojects-timesheets-windows-arm64.exe`, and the
+  Scoop manifest serves it under its arm64 architecture block. The amd64
+  build keeps working on ARM64 Windows under x86 emulation.
+
+### Changed
+
+- **Update procedure documented in numbered steps.** The setup guide
+  carries the canonical sequence (update the binary, restart the MCP
+  client so the server refreshes the extracted folder, reload the
+  extension from the popup when the red note appears), with short
+  versions in the README, on the product page, and in the Scoop notes.
+
 ## [0.3.9] - 2026-12-23
 
 ### Fixed

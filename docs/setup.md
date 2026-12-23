@@ -145,21 +145,19 @@ and check the client logs.
 
 ## Updating
 
-Package manager installs update in place: `brew upgrade suiteprojects-timesheets`
-(macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows). For a manual
-download, verify `SHA256SUMS`, then replace the binary by rename (copy the new
-file into the same folder under a temporary name, then rename it over the old
-one) instead of copying over it in place while MCP servers run from that path.
-
-Then restart the MCP client. On startup the server notices the extracted
-extension is behind the embedded version and refreshes it automatically,
-preserving the provisioned token, so re-running `setup` is only needed after a
-first install. In the extension popup, click **Reload extension** to apply the
-new files. The bridge token stays in `~/.suiteprojects-mcp/bridge-token`; the
-extension keeps its stored token.
-
-Source checkout users: `git pull && go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets`,
-then the same client restart and popup reload.
+1. Update the binary with your package manager: `brew upgrade suiteprojects-timesheets`
+   (macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows). For a manual
+   download, verify `SHA256SUMS`, then replace the binary by rename (copy the new
+   file into the same folder under a temporary name, then rename it over the old
+   one) instead of copying over it in place while MCP servers run from that path.
+   Source checkout users: `git pull && go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets`.
+2. Restart the MCP client. On startup the server refreshes the extracted extension
+   folder when versions differ, preserving the provisioned token, so re-running
+   `setup` is only needed after a first install. The bridge token stays in
+   `~/.suiteprojects-mcp/bridge-token`; the extension keeps its stored token.
+3. Open the extension popup. The version line shows the Extension and Server
+   versions, and if the red note says newer files are on disk, click
+   **Reload extension** to apply.
 
 ## Multiple OpenCode sessions
 

@@ -65,6 +65,8 @@ jobs:
             goarch: arm64
           - goos: windows
             goarch: amd64
+          - goos: windows
+            goarch: arm64
     steps:
       - name: Check out
         uses: actions/checkout@v5

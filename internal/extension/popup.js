@@ -9,6 +9,31 @@ const portEl = document.getElementById("port");
 const tokenEl = document.getElementById("token");
 const siteUrlEl = document.getElementById("siteUrl");
 const extUpdateEl = document.getElementById("extUpdate");
+const versionsEl = document.getElementById("versions");
+const reloadExtBtn = document.getElementById("reloadExt");
+
+function renderVersions(status) {
+  versionsEl.textContent = "";
+  const parts = [];
+  if (typeof status.version === "string" && status.version) {
+    parts.push({ label: "Extension ", value: status.version });
+  }
+  if (typeof status.serverVersion === "string" && status.serverVersion) {
+    parts.push({ label: "Server ", value: status.serverVersion });
+  }
+  if (!parts.length) {
+    versionsEl.hidden = true;
+    return;
+  }
+  parts.forEach((part, index) => {
+    if (index > 0) versionsEl.appendChild(document.createTextNode(" · "));
+    versionsEl.appendChild(document.createTextNode(part.label));
+    const strong = document.createElement("strong");
+    strong.textContent = part.value;
+    versionsEl.appendChild(strong);
+  });
+  versionsEl.hidden = false;
+}
 
 function render(status) {
   statusEl.textContent = status.status;
@@ -27,6 +52,7 @@ function render(status) {
   originsEl.textContent = status.siteOrigins?.length ? `Allowed sites: ${status.siteOrigins.join(", ")}` : "";
   portEl.value = String(status.port || 37421);
   if (status.token && !tokenEl.value) tokenEl.value = status.token;
+  renderVersions(status);
 }
 
 async function refresh() {
@@ -40,9 +66,14 @@ async function checkExtensionUpdate() {
     if (!response.ok) return;
     const folderManifest = await response.json();
     const loadedVersion = chrome.runtime.getManifest()?.version;
-    if (folderManifest?.version && loadedVersion && folderManifest.version !== loadedVersion) {
-      extUpdateEl.textContent = "Extension files were updated on disk. Reload to apply.";
+    const folderVersion = folderManifest?.version;
+    if (folderVersion && loadedVersion && folderVersion !== loadedVersion) {
+      extUpdateEl.textContent = `Extension files ${folderVersion} are on disk, loaded ${loadedVersion}. Reload to apply.`;
       extUpdateEl.hidden = false;
+      reloadExtBtn.classList.add("reload-pending");
+    } else {
+      extUpdateEl.hidden = true;
+      reloadExtBtn.classList.remove("reload-pending");
     }
   } catch {
     // The on-disk manifest is not readable; no update note to show.
@@ -108,7 +139,7 @@ document.getElementById("reconnect").addEventListener("click", async () => {
   setTimeout(refresh, 300);
 });
 
-document.getElementById("reloadExt").addEventListener("click", () => {
+reloadExtBtn.addEventListener("click", () => {
   chrome.runtime.reload();
 });
 

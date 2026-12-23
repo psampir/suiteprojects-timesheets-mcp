@@ -201,6 +201,32 @@ textarea:focus-visible {
   font-size: 10.5px;
 }
 
+.version-line {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.version-line strong {
+  color: var(--text);
+}
+
+.ext-update {
+  color: var(--err-text);
+  font-weight: 700;
+  font-size: 11.5px;
+  background: var(--err-bg);
+  border-radius: 8px;
+  padding: 7px 9px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+button.reload-pending {
+  border-color: var(--err-text);
+  color: var(--err-text);
+}
+
 .allowed {
   color: var(--muted);
   font-size: 11px;
