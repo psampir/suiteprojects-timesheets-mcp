@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.8] - 2026-12-23
+
+### Changed
+
+- **Homebrew tap now covers Linux.** The tap cask was replaced by a single
+  binary formula serving macOS and Linux under the same token and command.
+  Users who installed the earlier cask uninstall it first with
+  `brew uninstall --cask suiteprojects-timesheets`, then install the formula.
+- Install documentation and the product page now present Homebrew and Scoop
+  prominently, the Linux panel states its manual-download status, and the
+  copy-paste agent setup prompt prefers package managers with the verified
+  manual download as fallback.
+
+### Fixed
+
+- Product page headline wrapping and mobile header, entry list, and chat
+  table layout issues found in a multi-viewport review.
+
 ## [0.3.7] - 2026-12-23
 
 ### Added
