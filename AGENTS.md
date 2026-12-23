@@ -137,6 +137,8 @@ Hard rules:
 - `cd scripts && npm install` once, then:
   - `node extension-smoke.mjs`: offline extension/bridge/DOM smoke test
     (popup connection, read, projects, phases, full fill cycle)
+  - `node history-unit.mjs`: unit tests for the history row logic in
+    `internal/extension/historyrows.js` (shared with the service worker)
   - `node screenshots-fixture.mjs`: regenerates all product screenshots
   - `node render-icons.mjs`: after changing `assets/logo.svg`,
     regenerates extension icons 16/32/48/128

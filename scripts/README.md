@@ -38,6 +38,16 @@ It verifies popup connection, `read`, `projects`, `phases`, and a full
 `fill` cycle (row clearing via the delete flow, cell + JIRA ID/notes dialog,
 unsaved banner, read-back verification).
 
+# History logic unit tests
+
+Offline Node tests for the week containment/overlap predicates and the
+list paging collector in `../internal/extension/historyrows.js` (loaded by
+the service worker via `importScripts`):
+
+```sh
+node history-unit.mjs
+```
+
 # Extension icons
 
 After changing `../assets/logo.svg`, regenerate the extension icons
