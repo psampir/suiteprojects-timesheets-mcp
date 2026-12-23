@@ -137,13 +137,21 @@ and check the client logs.
 
 ## Updating
 
-Download the new binary, replace the old one, and re-run
-`suiteprojects-timesheets setup` (it refreshes the extracted extension).
-Reload the extension in your browser's extensions page, then restart the MCP
-client. The bridge token stays in `~/.suiteprojects-mcp/bridge-token`; the
+Package manager installs update in place: `brew upgrade suiteprojects-timesheets`
+(macOS) or `scoop update suiteprojects-timesheets` (Windows). For a manual
+download, verify `SHA256SUMS`, then replace the binary by rename (copy the new
+file into the same folder under a temporary name, then rename it over the old
+one) instead of copying over it in place while MCP servers run from that path.
+
+Then restart the MCP client. On startup the server notices the extracted
+extension is behind the embedded version and refreshes it automatically,
+preserving the provisioned token, so re-running `setup` is only needed after a
+first install. In the extension popup, click **Reload extension** to apply the
+new files. The bridge token stays in `~/.suiteprojects-mcp/bridge-token`; the
 extension keeps its stored token.
 
-Source checkout users: `git pull && go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets`.
+Source checkout users: `git pull && go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets`,
+then the same client restart and popup reload.
 
 ## Multiple OpenCode sessions
 

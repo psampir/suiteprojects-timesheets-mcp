@@ -6,16 +6,47 @@ All notable changes to this project are documented here. The format is based on
 
 ## [0.3.7] - 2026-12-23
 
+### Added
+
+- **Package manager installs.** macOS users can install and update with
+  Homebrew from the `psampir/homebrew-tap` tap, and Windows users with Scoop
+  from the in-repo bucket (`scoop bucket add suiteprojects <repo url>`). The
+  tap cask self-updates daily from published releases; the Scoop manifest is
+  bumped after each release.
+- **Extension updates are mostly automatic now.** When the server starts
+  with a newer binary, it refreshes the extracted extension folder itself
+  (preserving the provisioned token), and the popup shows a note plus a
+  **Reload extension** button to apply the new files. No more manual
+  `setup` re-runs for updates.
+
+### Changed
+
+- **Popup layout collapsed.** Port, token, and the custom site field sit
+  behind a "Connection settings" disclosure; the main view is status, the
+  open tab, and the action buttons, with a two-sentence hint.
+- **Test hardening.** Domain logic (dates, preview, audit, entries, config,
+  formatting) now has a dedicated unit suite parameterized across all week
+  start days, package coverage rose from 21.5% to 37.9% with a CI ratchet
+  floor, and the bridge wire protocol is covered by integration tests with
+  a fake websocket extension. The extracted history logic now lives in a
+  shared module with its own unit tests.
+
 ### Fixed
 
-- **History lookup no longer assumes Saturday week starts.** Found in
-  pilot feedback from a tenant whose weeks start on a different day:
+- **History lookup no longer assumes Saturday week starts.** Found in pilot
+  feedback from a tenant whose weeks start on a different day:
   `timesheet_read` failed to find a week the user plainly had, and
   `timesheet_search` reported zero saved timesheets in a range that did
   contain one. `timesheet_read` now finds the week containing the given
   date, history and search ranges match weeks by overlap instead of by
   start date, and a miss reports the nearest saved weeks so the agent can
   correct itself in one step.
+- **Preview, fill, status, and audit align to the actual grid week** instead
+  of the configured week start, so tenants with non-Saturday weeks get
+  correct diffs and fills. The list parser also falls back to the date cell
+  when a row title has no parsable range.
+- **Bridge owner status while a follower is connected** no longer reports
+  not-connected; the waiting proxy status is now only for followers.
 
 ## [0.3.6] - 2026-12-22
 

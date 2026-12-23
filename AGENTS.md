@@ -19,7 +19,12 @@ path anywhere in the server, CLI, or extension.
   4. Watch the Release run, then replace the generated notes with hand
      written ones (`gh release edit vX.Y.Z --notes-file <file>`), download
      the assets to a temp dir, and verify with `sha256sum -c SHA256SUMS`.
-  5. The Pages workflow deploys `site/` on pushes to `main` that touch
+  5. Bump `bucket/suiteprojects-timesheets.json` (version and the Windows
+     hash from the published `SHA256SUMS`), commit on `dev`, merge to `main`,
+     and dispatch `update-cask.yml` in `psampir/homebrew-tap`; verify the cask
+     version moved. The tap workflow is the living source for cask hashes
+     after seeding; do not hand-edit them in this repo's `packaging/` copy.
+  6. The Pages workflow deploys `site/` on pushes to `main` that touch
      `site/**` or `docs/images/**` (it copies the images in at deploy time).
      Verify the live URL returns 200. GitHub macOS CI runners queue for a
      long time and sometimes get cancelled without starting; ubuntu and

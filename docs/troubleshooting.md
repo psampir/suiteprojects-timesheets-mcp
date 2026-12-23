@@ -148,6 +148,19 @@ If the requested week is still `Open` (not submitted yet), `timesheet_read` and
 `timesheet_audit` report that instead of reading the unsaved draft; use
 `timesheet_status` or `timesheet_preview` for the current open week.
 
+History lookup does not depend on the configured week start day: reads find
+the week containing the given date and ranges match weeks by overlap. If a
+read misses, the error lists the nearest saved weeks. Search only scans saved
+reports and reports how many open weeks it skipped.
+
+## Extension did not update after a binary update
+
+The extracted folder refreshes automatically when the MCP server next starts
+with the new binary. Restart the MCP client, open the extension popup, and
+click **Reload extension**. If the folder still has the old version, run
+`suiteprojects-timesheets setup` once and reload the extension on the browser's
+extensions page.
+
 ## The site changed
 
 Selectors live in `internal/extension/content.js`. The `scripts/lab-*.mjs` helpers use a

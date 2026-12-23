@@ -144,6 +144,10 @@ This assumes the browser extension is already loaded and connected (previous sec
 
 On Windows use the `.exe` path, e.g. `"C:\\path\\to\\suiteprojects-timesheets.exe"`. OpenCode users can use the same command under `mcp.servers` (with its `pool`/`codemode` flags if desired). Restart the client and confirm the server shows `connected`.
 
+## Updating
+
+`brew upgrade suiteprojects-timesheets` (macOS) or `scoop update suiteprojects-timesheets` (Windows) replaces the binary; manual installs download the new asset, verify `SHA256SUMS`, and replace the old binary by rename (temp file in the same folder, then rename over it) rather than copying over it in place. Either way, restart the MCP client afterwards: the server refreshes the extracted extension folder automatically when its version differs, and the popup's **Reload extension** button applies the new files. Details in [docs/setup.md](docs/setup.md#updating).
+
 ## Entries
 
 Entries are passed directly to `timesheet_preview` / `timesheet_fill` / `timesheet_audit` (or via CLI `--stdin` / `--entries-file`, or the optional configured JSON file):
