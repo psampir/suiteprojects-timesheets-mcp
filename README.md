@@ -85,6 +85,8 @@ Download the binary for your platform from the [latest release](https://github.c
 - **macOS/Linux:** `~/.local/bin/suiteprojects-timesheets` (per-user, no admin rights; `mkdir -p ~/.local/bin`, move, `chmod +x`). Add `~/.local/bin` to your `PATH` if you also want the CLI handy (on macOS: `export PATH="$HOME/.local/bin:$PATH"` in `~/.zprofile`).
 - **Windows:** `%LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe` (per-user, no admin rights).
 
+Or install the same binary with a package manager (macOS: `brew install psampir/tap/suiteprojects-timesheets`; Windows with [Scoop](https://scoop.sh): `scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp` then `scoop install suiteprojects-timesheets`), then continue with `setup` below either way.
+
 ```sh
 suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extracts the extension
 ```

@@ -1,0 +1,109 @@
+name: Update cask
+
+# Template for the tap repository. Copy this file to
+# .github/workflows/update-cask.yml in psampir/homebrew-tap, and copy
+# packaging/homebrew/suiteprojects-timesheets.rb from the main repository to
+# Casks/suiteprojects-timesheets.rb in the tap repository.
+# No custom secrets are needed. The default GITHUB_TOKEN is enough, with
+# contents write permission for the tap repository itself.
+
+"on":
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-cask
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update suiteprojects-timesheets cask
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tap repository
+        uses: actions/checkout@v5
+
+      - name: Read latest upstream release and hashes
+        id: latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_REPO: psampir/suiteprojects-timesheets-mcp
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq .tag_name)"
+          version="${tag#v}"
+          if [ -z "$version" ] || [ "$version" = "$tag" ]; then
+            echo "Unexpected release tag: $tag" >&2
+            exit 1
+          fi
+          workdir="$(mktemp -d)"
+          gh release download "$tag" --repo "$UPSTREAM_REPO" --pattern SHA256SUMS --dir "$workdir"
+          arm_sha="$(awk '$2 == "suiteprojects-timesheets-darwin-arm64" {print $1}' "$workdir/SHA256SUMS")"
+          intel_sha="$(awk '$2 == "suiteprojects-timesheets-darwin-amd64" {print $1}' "$workdir/SHA256SUMS")"
+          for sha in "$arm_sha" "$intel_sha"; do
+            if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{64}$'; then
+              echo "Missing or invalid sha256 value in upstream SHA256SUMS" >&2
+              exit 1
+            fi
+          done
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "arm_sha=$arm_sha"
+            echo "intel_sha=$intel_sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "Latest upstream release: $tag"
+
+      - name: Rewrite cask version and sha256 values
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+          ARM_SHA: ${{ steps.latest.outputs.arm_sha }}
+          INTEL_SHA: ${{ steps.latest.outputs.intel_sha }}
+          CASK_PATH: Casks/suiteprojects-timesheets.rb
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          path = os.environ["CASK_PATH"]
+          if not os.path.isfile(path):
+              sys.exit(f"Cask file not found at {path}. Copy the cask template into the tap repository first.")
+          text = open(path, encoding="utf-8").read()
+          jobs = [
+              (r'(?m)^(\s*version\s+")[^"]+(")', os.environ["VERSION"]),
+              (r'(\barm:\s+")[0-9a-fA-F]{64}(")', os.environ["ARM_SHA"]),
+              (r'(\bintel:\s+")[0-9a-fA-F]{64}(")', os.environ["INTEL_SHA"]),
+          ]
+          for pattern, value in jobs:
+              text, count = re.subn(pattern, lambda m, v=value: m.group(1) + v + m.group(2), text, count=1)
+              if count != 1:
+                  sys.exit(f"Expected exactly one match for pattern: {pattern}")
+          open(path, "w", encoding="utf-8").write(text)
+          PY
+
+      - name: Check cask syntax when Ruby is available
+        run: |
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -c Casks/suiteprojects-timesheets.rb
+          else
+            echo "Ruby is not available on this runner. Skipping the syntax check."
+          fi
+
+      - name: Commit cask update when changed
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          if git diff --quiet -- Casks/suiteprojects-timesheets.rb; then
+            echo "Cask is already at $VERSION. Nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Casks/suiteprojects-timesheets.rb
+          git commit -m "Update suiteprojects-timesheets to $VERSION"
+          git push

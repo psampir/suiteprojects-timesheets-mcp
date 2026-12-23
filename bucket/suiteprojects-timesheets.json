@@ -1,0 +1,32 @@
+{
+    "version": "0.3.6",
+    "description": "Unofficial MCP server that fills NetSuite SuiteProjects Pro weekly timesheet drafts from entries supplied by your agent, through your signed in Chromium browser",
+    "homepage": "https://github.com/psampir/suiteprojects-timesheets-mcp",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v0.3.6/suiteprojects-timesheets-windows-amd64.exe",
+            "hash": "3dca01185472dd825c6b57fb430604a42655d8eb5187b1029da85005c1bd3312"
+        }
+    },
+    "bin": "suiteprojects-timesheets.exe",
+    "checkver": {
+        "github": "https://github.com/psampir/suiteprojects-timesheets-mcp"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v$version/suiteprojects-timesheets-windows-amd64.exe",
+                "hash": {
+                    "url": "$baseurl/SHA256SUMS",
+                    "mode": "extract",
+                    "find": "$sha256[\\x20\\t]+$basename"
+                }
+            }
+        }
+    },
+    "notes": [
+        "Run suiteprojects-timesheets setup once to create your local config and extract the browser extension.",
+        "Load the extension folder under %USERPROFILE%/.suiteprojects-mcp/extension as an unpacked extension in your Chromium browser, then point your MCP client at this binary. See the homepage for the full setup steps."
+    ]
+}
