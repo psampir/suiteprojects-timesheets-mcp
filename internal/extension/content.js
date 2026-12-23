@@ -274,6 +274,10 @@
       .trim();
   }
 
+  function phaseKey(value) {
+    return norm(String(value || "").replace(/^\s*\d+(?:\.\d+)?\s*[:.)-]?\s*/, ""));
+  }
+
   function setValue(element, value) {
     const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value");
     if (descriptor && descriptor.set) descriptor.set.call(element, String(value));
@@ -341,13 +345,35 @@
     throw new Error(`Timed out waiting for ${label}.`);
   }
 
+  function findPhaseOption(select, phase) {
+    if (!select || !select.options) return null;
+    const wanted = String(phase || "").trim().toLowerCase();
+    if (!wanted) return null;
+    const options = [...select.options].filter(
+      (option) => option.value && option.value !== ":" && option.value !== "_FIND",
+    );
+    const exact = options.find((option) => option.text.trim().toLowerCase() === wanted);
+    if (exact) return exact;
+    const wantedKey = phaseKey(phase);
+    if (wantedKey) {
+      const stripped = options.filter((option) => phaseKey(option.text) === wantedKey);
+      if (stripped.length === 1) return stripped[0];
+      if (stripped.length > 1) return null;
+    }
+    const includesWanted = options.filter((option) => option.text.trim().toLowerCase().includes(wanted));
+    if (includesWanted.length === 1) return includesWanted[0];
+    if (includesWanted.length > 1) return null;
+    const wantedIncludes = options.filter((option) => {
+      const text = option.text.trim().toLowerCase();
+      return text && wanted.includes(text);
+    });
+    return wantedIncludes.length === 1 ? wantedIncludes[0] : null;
+  }
+
   async function waitForPhase(select, phase, timeoutMs = 12_000) {
-    const wanted = phase.trim().toLowerCase();
     await waitFor(() => {
-      if (!select) return false;
-      return [...select.options].some(
-        (option) => option.value && option.value !== ":" && option.text.trim().toLowerCase() === wanted,
-      );
+      if (!select) return null;
+      return findPhaseOption(select, phase);
     }, timeoutMs, `phase "${phase}"`);
   }
 
@@ -596,7 +622,7 @@
       const phaseSelect = document.getElementById(`ts_c2_r${row}`);
       if (!phaseSelect) continue;
       const currentPhase = selectedText(phaseSelect);
-      if (currentPhase && norm(currentPhase) === norm(phase)) return row;
+      if (currentPhase && phaseKey(currentPhase) === phaseKey(phase)) return row;
       if (!currentPhase) {
         await waitForPhase(phaseSelect, phase);
         selectByText(phaseSelect, phase);
@@ -668,7 +694,7 @@
       const phaseSelect = document.getElementById(`ts_c2_r${row}`);
       if (!phaseSelect) continue;
       const currentPhase = selectedText(phaseSelect);
-      if (currentPhase && norm(currentPhase) !== norm(phase)) continue;
+      if (currentPhase && phaseKey(currentPhase) !== phaseKey(phase)) continue;
       if (!currentPhase) {
         await waitForPhase(phaseSelect, phase);
         selectByText(phaseSelect, phase);
@@ -1353,7 +1379,7 @@
     const expectedSlots = new Map();
     for (const group of groups.values()) {
       for (const [date, hours] of group.days) {
-        const key = `${date}|${norm(group.clientProject)}|${norm(group.phase)}`;
+        const key = `${date}|${norm(group.clientProject)}|${phaseKey(group.phase)}`;
         const slot = expectedSlots.get(key);
         if (slot) slot.hours += hours;
         else expectedSlots.set(key, { date, clientProject: group.clientProject, phase: group.phase, hours });
@@ -1361,7 +1387,7 @@
     }
     const actualSlots = new Map();
     for (const entry of currentEntries) {
-      const key = `${entry.date}|${norm(entry.clientProject)}|${norm(entry.phase)}`;
+      const key = `${entry.date}|${norm(entry.clientProject)}|${phaseKey(entry.phase)}`;
       const slot = actualSlots.get(key);
       if (slot) slot.hours += entry.hours;
       else actualSlots.set(key, { date: entry.date, clientProject: entry.clientProject, phase: entry.phase, hours: entry.hours });

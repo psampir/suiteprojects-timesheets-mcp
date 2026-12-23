@@ -123,7 +123,7 @@ func BuildPreviewFromEntries(directEntries []TimeEntryInput, mappings MappingFil
 		hours         float64
 	}
 	slotKey := func(date, project, phase string) string {
-		return date + "|" + NormalizeLabel(project) + "|" + NormalizeLabel(phase)
+		return date + "|" + NormalizeLabel(project) + "|" + normalizePhase(phase)
 	}
 	existingSlots := map[string]*slotTotal{}
 	existingOrder := []string{}

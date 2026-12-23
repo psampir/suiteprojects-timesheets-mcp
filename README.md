@@ -320,7 +320,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.3.8. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.3.9. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 

@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.9] - 2026-12-23
+
+### Fixed
+
+- **Fill no longer times out on numbered phase options.** Tenant phase
+  options carry numbering prefixes (for example "4: Platform Engineer"),
+  while entries from history and mappings usually arrive without them. The
+  extension phase picker required exact text equality and waited out its
+  timeout on every such fill, and preview slot matching missed existing
+  prefixed entries the same way. Phase matching now strips numbering
+  prefixes (preferring an exact match, then a unique stripped match) in
+  the extension, and preview slot keys use the same normalization as audit.
+
 ## [0.3.8] - 2026-12-23
 
 ### Changed

@@ -52,7 +52,7 @@ function rowHTML(n, project, hoursByCol) {
     '<option value="Globex : Globex - Internal">Globex : Globex - Internal</option>';
   const phaseOpts =
     '<option value=":">Select...</option>' +
-    '<option value="Platform Engineer"' + (project ? " selected" : "") + ">Platform Engineer</option>" +
+    '<option value="Platform Engineer"' + (project ? " selected" : "") + ">4: Platform Engineer</option>" +
     '<option value="Internal activities">Internal activities</option>';
   let cells = "";
   for (let col = 3; col <= 9; col++) {
@@ -313,7 +313,7 @@ try {
   check("projects command ok", projResp.ok === true && (projResp.data?.projects ?? []).some((p) => p.includes("Acme")), JSON.stringify(projResp.data).slice(0, 200));
 
   const phasesResp = await daemonRequest("phases", { project: "Acme : Acme - Platform 2026" });
-  check("phases command ok", phasesResp.ok === true && (phasesResp.data?.phases ?? []).includes("Platform Engineer"), JSON.stringify(phasesResp.data).slice(0, 200));
+  check("phases command ok", phasesResp.ok === true && (phasesResp.data?.phases ?? []).includes("4: Platform Engineer"), JSON.stringify(phasesResp.data).slice(0, 200));
 
   const fillResp = await daemonRequest("fill", {
     weekStart: "2026-12-05",

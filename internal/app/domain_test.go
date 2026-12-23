@@ -688,6 +688,32 @@ func TestDomainPreviewSlotMatchingExtended(t *testing.T) {
 	}
 }
 
+func TestDomainPreviewSlotMatchingPrefixedPhase(t *testing.T) {
+	ts := &TimesheetInfo{
+		PeriodStart: strPtr("2026-12-05"), PeriodEnd: strPtr("2026-12-11"),
+		Status: strPtr("Open"), TotalHours: 3,
+		Entries: []TimesheetEntry{
+			{Date: strPtr("2026-12-07"), ClientProject: "Acme : Acme - Platform 2026", Phase: "4: Platform Engineer", Hours: 3},
+		},
+	}
+	preview := BuildPreviewFromEntries([]TimeEntryInput{
+		{Date: "2026-12-07", Label: "ACME-1795", Hours: 3},
+	}, testMappings(), PreviewOptions{WeekStart: "2026-12-05", WeekStartsOn: 6, RequireDone: true, Timesheet: ts})
+	if len(preview.Entries) != 1 {
+		t.Fatalf("expected 1 entry, got %+v", preview.Entries)
+	}
+	entry := preview.Entries[0]
+	if strVal(entry.Phase) != "Platform Engineer" {
+		t.Errorf("planned phase = %q, want plain Platform Engineer", strVal(entry.Phase))
+	}
+	if !entry.Existing || entry.Conflict != nil {
+		t.Errorf("prefixed existing slot entry %+v should be existing without conflict", entry)
+	}
+	if domainHasWarning(preview.Warnings, "entry not in the plan: 2026-12-07") {
+		t.Errorf("prefixed existing slot should not be reported as not in the plan, warnings %v", preview.Warnings)
+	}
+}
+
 func TestDomainFormatPreviewTableAndHelpers(t *testing.T) {
 	hoursCases := []struct {
 		in   float64
@@ -1018,7 +1044,10 @@ func TestDomainAuditNormalizeHelpers(t *testing.T) {
 		{"4: Platform Engineer", "platform engineer"},
 		{"4. Platform Engineer", "platform engineer"},
 		{"12.5: Foo Bar", "foo bar"},
+		{"11.0: Internal activities", "internal activities"},
+		{"4 Platform Engineer", "platform engineer"},
 		{" 3) Baz", "baz"},
+		{"  4: Platform Engineer", "platform engineer"},
 		{"Platform Engineer", "platform engineer"},
 		{"Phase 4 stuff", "phase 4 stuff"},
 	}
