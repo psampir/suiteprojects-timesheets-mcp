@@ -85,7 +85,7 @@ Download the binary for your platform from the [latest release](https://github.c
 - **macOS/Linux:** `~/.local/bin/suiteprojects-timesheets` (per-user, no admin rights; `mkdir -p ~/.local/bin`, move, `chmod +x`). Add `~/.local/bin` to your `PATH` if you also want the CLI handy (on macOS: `export PATH="$HOME/.local/bin:$PATH"` in `~/.zprofile`).
 - **Windows:** `%LOCALAPPDATA%\Programs\suiteprojects-timesheets\suiteprojects-timesheets.exe` (per-user, no admin rights).
 
-Or install the same binary with a package manager (macOS: `brew install psampir/tap/suiteprojects-timesheets`; Windows with [Scoop](https://scoop.sh): `scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp` then `scoop install suiteprojects-timesheets`), then continue with `setup` below either way.
+Or install the same binary with a package manager (macOS/Linux: `brew install psampir/tap/suiteprojects-timesheets`; Windows with [Scoop](https://scoop.sh): `scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp` then `scoop install suiteprojects-timesheets`), then continue with `setup` below either way.
 
 ```sh
 suiteprojects-timesheets setup   # writes ~/.suiteprojects-mcp/config.json, extracts the extension
@@ -149,7 +149,7 @@ On Windows use the `.exe` path, e.g. `"C:\\path\\to\\suiteprojects-timesheets.ex
 
 ## Updating
 
-`brew upgrade suiteprojects-timesheets` (macOS) or `scoop update suiteprojects-timesheets` (Windows) replaces the binary; manual installs download the new asset, verify `SHA256SUMS`, and replace the old binary by rename (temp file in the same folder, then rename over it) rather than copying over it in place. Either way, restart the MCP client afterwards: the server refreshes the extracted extension folder automatically when its version differs, and the popup's **Reload extension** button applies the new files. Details in [docs/setup.md](docs/setup.md#updating).
+`brew upgrade suiteprojects-timesheets` (macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows) replaces the binary; manual installs download the new asset, verify `SHA256SUMS`, and replace the old binary by rename (temp file in the same folder, then rename over it) rather than copying over it in place. Either way, restart the MCP client afterwards: the server refreshes the extracted extension folder automatically when its version differs, and the popup's **Reload extension** button applies the new files. Details in [docs/setup.md](docs/setup.md#updating).
 
 ## Entries
 

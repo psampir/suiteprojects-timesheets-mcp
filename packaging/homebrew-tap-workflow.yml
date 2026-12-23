@@ -1,9 +1,9 @@
-name: Update cask
+name: Update formula
 
 # Template for the tap repository. Copy this file to
 # .github/workflows/update-cask.yml in psampir/homebrew-tap, and copy
 # packaging/homebrew/suiteprojects-timesheets.rb from the main repository to
-# Casks/suiteprojects-timesheets.rb in the tap repository.
+# Formula/suiteprojects-timesheets.rb in the tap repository.
 # No custom secrets are needed. The default GITHUB_TOKEN is enough, with
 # contents write permission for the tap repository itself.
 
@@ -16,12 +16,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-cask
+  group: update-formula
   cancel-in-progress: false
 
 jobs:
   update:
-    name: Update suiteprojects-timesheets cask
+    name: Update suiteprojects-timesheets formula
     runs-on: ubuntu-latest
     steps:
       - name: Check out tap repository
@@ -42,9 +42,11 @@ jobs:
           fi
           workdir="$(mktemp -d)"
           gh release download "$tag" --repo "$UPSTREAM_REPO" --pattern SHA256SUMS --dir "$workdir"
-          arm_sha="$(awk '$2 == "suiteprojects-timesheets-darwin-arm64" {print $1}' "$workdir/SHA256SUMS")"
-          intel_sha="$(awk '$2 == "suiteprojects-timesheets-darwin-amd64" {print $1}' "$workdir/SHA256SUMS")"
-          for sha in "$arm_sha" "$intel_sha"; do
+          darwin_arm64_sha="$(awk '$2 == "suiteprojects-timesheets-darwin-arm64" {print $1}' "$workdir/SHA256SUMS")"
+          darwin_amd64_sha="$(awk '$2 == "suiteprojects-timesheets-darwin-amd64" {print $1}' "$workdir/SHA256SUMS")"
+          linux_arm64_sha="$(awk '$2 == "suiteprojects-timesheets-linux-arm64" {print $1}' "$workdir/SHA256SUMS")"
+          linux_amd64_sha="$(awk '$2 == "suiteprojects-timesheets-linux-amd64" {print $1}' "$workdir/SHA256SUMS")"
+          for sha in "$darwin_arm64_sha" "$darwin_amd64_sha" "$linux_arm64_sha" "$linux_amd64_sha"; do
             if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{64}$'; then
               echo "Missing or invalid sha256 value in upstream SHA256SUMS" >&2
               exit 1
@@ -53,57 +55,79 @@ jobs:
           {
             echo "tag=$tag"
             echo "version=$version"
-            echo "arm_sha=$arm_sha"
-            echo "intel_sha=$intel_sha"
+            echo "darwin_arm64_sha=$darwin_arm64_sha"
+            echo "darwin_amd64_sha=$darwin_amd64_sha"
+            echo "linux_arm64_sha=$linux_arm64_sha"
+            echo "linux_amd64_sha=$linux_amd64_sha"
           } >> "$GITHUB_OUTPUT"
           echo "Latest upstream release: $tag"
 
-      - name: Rewrite cask version and sha256 values
+      - name: Rewrite formula version and sha256 values
         env:
           VERSION: ${{ steps.latest.outputs.version }}
-          ARM_SHA: ${{ steps.latest.outputs.arm_sha }}
-          INTEL_SHA: ${{ steps.latest.outputs.intel_sha }}
-          CASK_PATH: Casks/suiteprojects-timesheets.rb
+          DARWIN_ARM64_SHA: ${{ steps.latest.outputs.darwin_arm64_sha }}
+          DARWIN_AMD64_SHA: ${{ steps.latest.outputs.darwin_amd64_sha }}
+          LINUX_ARM64_SHA: ${{ steps.latest.outputs.linux_arm64_sha }}
+          LINUX_AMD64_SHA: ${{ steps.latest.outputs.linux_amd64_sha }}
+          FORMULA_PATH: Formula/suiteprojects-timesheets.rb
         run: |
           python3 - <<'PY'
           import os
           import re
           import sys
 
-          path = os.environ["CASK_PATH"]
+          path = os.environ["FORMULA_PATH"]
           if not os.path.isfile(path):
-              sys.exit(f"Cask file not found at {path}. Copy the cask template into the tap repository first.")
+              sys.exit(f"Formula file not found at {path}. Copy the formula template into the tap repository first.")
           text = open(path, encoding="utf-8").read()
-          jobs = [
-              (r'(?m)^(\s*version\s+")[^"]+(")', os.environ["VERSION"]),
-              (r'(\barm:\s+")[0-9a-fA-F]{64}(")', os.environ["ARM_SHA"]),
-              (r'(\bintel:\s+")[0-9a-fA-F]{64}(")', os.environ["INTEL_SHA"]),
+          text, count = re.subn(
+              r'(/download/v)[^/]+(/)',
+              lambda m: m.group(1) + os.environ["VERSION"] + m.group(2),
+              text,
+          )
+          if count != 4:
+              sys.exit(f"Expected 4 versioned download urls in the formula, found {count}.")
+          sha_jobs = [
+              ("suiteprojects-timesheets-darwin-arm64", os.environ["DARWIN_ARM64_SHA"]),
+              ("suiteprojects-timesheets-darwin-amd64", os.environ["DARWIN_AMD64_SHA"]),
+              ("suiteprojects-timesheets-linux-arm64", os.environ["LINUX_ARM64_SHA"]),
+              ("suiteprojects-timesheets-linux-amd64", os.environ["LINUX_AMD64_SHA"]),
           ]
-          for pattern, value in jobs:
-              text, count = re.subn(pattern, lambda m, v=value: m.group(1) + v + m.group(2), text, count=1)
+          for asset, sha in sha_jobs:
+              if not re.fullmatch(r"[0-9a-f]{64}", sha):
+                  sys.exit(f"Invalid sha256 value for {asset}.")
+              pattern = (
+                  r'(url\s+"[^"\n]*' + re.escape(asset) + r'"\s*\n\s*sha256\s+")[0-9a-fA-F]{64}(")'
+              )
+              text, count = re.subn(
+                  pattern,
+                  lambda m, v=sha: m.group(1) + v + m.group(2),
+                  text,
+                  count=1,
+              )
               if count != 1:
-                  sys.exit(f"Expected exactly one match for pattern: {pattern}")
+                  sys.exit(f"Expected exactly one url and sha256 pair for asset: {asset}")
           open(path, "w", encoding="utf-8").write(text)
           PY
 
-      - name: Check cask syntax when Ruby is available
+      - name: Check formula syntax when Ruby is available
         run: |
           if command -v ruby >/dev/null 2>&1; then
-            ruby -c Casks/suiteprojects-timesheets.rb
+            ruby -c Formula/suiteprojects-timesheets.rb
           else
             echo "Ruby is not available on this runner. Skipping the syntax check."
           fi
 
-      - name: Commit cask update when changed
+      - name: Commit formula update when changed
         env:
           VERSION: ${{ steps.latest.outputs.version }}
         run: |
-          if git diff --quiet -- Casks/suiteprojects-timesheets.rb; then
-            echo "Cask is already at $VERSION. Nothing to commit."
+          if git diff --quiet -- Formula/suiteprojects-timesheets.rb; then
+            echo "Formula is already at $VERSION. Nothing to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Casks/suiteprojects-timesheets.rb
+          git add Formula/suiteprojects-timesheets.rb
           git commit -m "Update suiteprojects-timesheets to $VERSION"
           git push

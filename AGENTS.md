@@ -21,9 +21,10 @@ path anywhere in the server, CLI, or extension.
      the assets to a temp dir, and verify with `sha256sum -c SHA256SUMS`.
   5. Bump `bucket/suiteprojects-timesheets.json` (version and the Windows
      hash from the published `SHA256SUMS`), commit on `dev`, merge to `main`,
-     and dispatch `update-cask.yml` in `psampir/homebrew-tap`; verify the cask
-     version moved. The tap workflow is the living source for cask hashes
-     after seeding; do not hand-edit them in this repo's `packaging/` copy.
+     and dispatch `update-cask.yml` in `psampir/homebrew-tap`; verify the
+     formula version moved. The tap workflow is the living source for
+     formula hashes after seeding; do not hand-edit them in this repo's
+     `packaging/` copy.
   6. The Pages workflow deploys `site/` on pushes to `main` that touch
      `site/**` or `docs/images/**` (it copies the images in at deploy time).
      Verify the live URL returns 200. GitHub macOS CI runners queue for a

@@ -6,12 +6,9 @@ Or install with a package manager instead of the manual download (the
 binary lands in a different directory, but `setup` prints the MCP snippet
 with the correct path either way):
 
-- **macOS (Homebrew):** `brew install psampir/tap/suiteprojects-timesheets`
+- **macOS/Linux (Homebrew):** `brew install psampir/tap/suiteprojects-timesheets`
 - **Windows (Scoop):** `scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp`,
   then `scoop install suiteprojects-timesheets`
-
-There is no package-manager build for Linux yet (the Homebrew tap is a
-macOS cask), so Linux uses the manual download below.
 
 Download the binary for your platform from the
 [latest release](https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest)
@@ -149,7 +146,7 @@ and check the client logs.
 ## Updating
 
 Package manager installs update in place: `brew upgrade suiteprojects-timesheets`
-(macOS) or `scoop update suiteprojects-timesheets` (Windows). For a manual
+(macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows). For a manual
 download, verify `SHA256SUMS`, then replace the binary by rename (copy the new
 file into the same folder under a temporary name, then rename it over the old
 one) instead of copying over it in place while MCP servers run from that path.
