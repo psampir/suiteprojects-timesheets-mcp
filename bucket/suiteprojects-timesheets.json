@@ -1,12 +1,12 @@
 {
-    "version": "0.3.6",
+    "version": "0.3.7",
     "description": "Unofficial MCP server that fills NetSuite SuiteProjects Pro weekly timesheet drafts from entries supplied by your agent, through your signed in Chromium browser",
     "homepage": "https://github.com/psampir/suiteprojects-timesheets-mcp",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v0.3.6/suiteprojects-timesheets-windows-amd64.exe",
-            "hash": "3dca01185472dd825c6b57fb430604a42655d8eb5187b1029da85005c1bd3312"
+            "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v0.3.7/suiteprojects-timesheets-windows-amd64.exe",
+            "hash": "9c26bf8a3b5484e0aea387a2e2feb0b7c255dc24a52ebae2e9d98846d0c3cdb8"
         }
     },
     "bin": "suiteprojects-timesheets.exe",
