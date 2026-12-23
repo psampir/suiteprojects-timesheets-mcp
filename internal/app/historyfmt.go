@@ -73,6 +73,9 @@ func FormatSavedReport(report SavedReport) string {
 
 func FormatHistorySearch(data HistorySearchResult) string {
 	lines := []string{fmt.Sprintf("Search %q in %d saved timesheet(s) · %d match(es)", data.Query, data.Scanned, len(data.Matches))}
+	if data.SkippedOpen > 0 {
+		lines = append(lines, fmt.Sprintf("Skipped %d open/not-saved timesheet(s) in range (only saved reports are searched).", data.SkippedOpen))
+	}
 	if len(data.Matches) == 0 {
 		return strings.Join(lines, "\n")
 	}

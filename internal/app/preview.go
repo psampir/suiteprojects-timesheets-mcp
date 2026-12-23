@@ -64,7 +64,19 @@ func BuildPreviewFromEntries(directEntries []TimeEntryInput, mappings MappingFil
 	} else {
 		weekStart = defaultWeekStart(parsed, weekStartsOn)
 	}
+	// The open grid is ground truth for where its week starts. When the
+	// caller already read it, align grouping to its actual period instead
+	// of the configured week start, which may belong to another tenant.
+	if options.Timesheet != nil && options.Timesheet.PeriodStart != nil && *options.Timesheet.PeriodStart != "" {
+		weekStart = *options.Timesheet.PeriodStart
+		if t, err := parseISODate(weekStart); err == nil {
+			weekStartsOn = int(t.Weekday())
+		}
+	}
 	weekEnd := addDays(weekStart, 6)
+	if options.Timesheet != nil && options.Timesheet.PeriodEnd != nil && *options.Timesheet.PeriodEnd != "" {
+		weekEnd = *options.Timesheet.PeriodEnd
+	}
 	requireDone := options.RequireDone
 	timesheet := options.Timesheet
 

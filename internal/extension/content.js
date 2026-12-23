@@ -1479,7 +1479,15 @@
         tr.querySelector("td[data-name='sheetname'] a[href]") || tr.querySelector("a.rc-link[href]");
       if (!link) continue;
       const title = cell("sheetname") || cleanReportText(link.textContent);
-      const period = parseReportWeekRange(title);
+      let period = parseReportWeekRange(title);
+      if (!period) {
+        const fallbackStart = parseReportShortDate(cell("sheetdate")) || parseReportDateText(title);
+        if (fallbackStart) {
+          const endDate = new Date(fallbackStart + "T00:00:00Z");
+          endDate.setUTCDate(endDate.getUTCDate() + 6);
+          period = { start: fallbackStart, end: endDate.toISOString().slice(0, 10) };
+        }
+      }
       const href = new URL(link.getAttribute("href"), location.href).toString();
       const idMatch = /timesheet_id=(\d+)/i.exec(href);
       const layoutMatch = /layout=([^;]+)/i.exec(href);

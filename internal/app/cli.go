@@ -220,18 +220,20 @@ func cmdStatus(f flags) error {
 			return fmt.Errorf("the open tab is not the weekly timesheet grid")
 		}
 		weekStart := ""
+		requested := ""
 		if rawWeek != "" {
 			parsed, err := parseWeekArg(rawWeek)
 			if err != nil {
 				return err
 			}
+			requested = parsed
 			weekStart = startOfSiteWeek(parsed, config.WeekStartsOn)
 		} else if info.PeriodStart != nil {
 			weekStart = *info.PeriodStart
 		} else {
 			weekStart = startOfSiteWeek(todayISO(), config.WeekStartsOn)
 		}
-		if info.PeriodStart == nil || *info.PeriodStart != weekStart {
+		if info.PeriodStart == nil || (requested != "" && !isWithinWeek(requested, *info.PeriodStart)) || (requested == "" && *info.PeriodStart != weekStart) {
 			return fmt.Errorf("the open timesheet is %s to %s, but the requested week starts %s. Open the correct week in the browser first",
 				strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart)
 		}
@@ -291,7 +293,7 @@ func cmdPreview(f flags) error {
 		if err != nil {
 			return err
 		}
-		if info.PeriodStart != nil && *info.PeriodStart == weekStart {
+		if info.PeriodStart != nil && isWithinWeek(requestedWeekDate(flagStr(f, "week"), allEntries), *info.PeriodStart) {
 			timesheet = &info
 		} else {
 			note = fmt.Sprintf("Open tab is %s to %s, not %s.", strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart)
@@ -334,10 +336,11 @@ func cmdFill(f flags) error {
 		if !info.Found {
 			return fmt.Errorf("the open browser tab is not the weekly timesheet grid")
 		}
-		if info.PeriodStart == nil || *info.PeriodStart != weekStart {
+		if info.PeriodStart == nil || !isWithinWeek(requestedWeekDate(flagStr(f, "week"), allEntries), *info.PeriodStart) {
 			return fmt.Errorf("the open timesheet is %s to %s, but the requested week starts %s. Open the correct week in the browser first",
 				strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart)
 		}
+		weekStart = *info.PeriodStart
 		if !strings.EqualFold(strOr(info.Status, ""), "open") {
 			return fmt.Errorf("the timesheet is %s; only Open timesheets can be filled", strOr(info.Status, "?"))
 		}
@@ -594,6 +597,9 @@ func cmdAudit(f flags) error {
 		return err
 	}
 	auditOne := func(report SavedReport, reportWeek string) AuditResult {
+		if report.PeriodStart != nil && *report.PeriodStart != "" {
+			reportWeek = *report.PeriodStart
+		}
 		return AuditEntries(allEntries, mappings, report, reportWeek)
 	}
 	week := flagStr(f, "week")

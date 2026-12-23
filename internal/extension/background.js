@@ -652,9 +652,10 @@ async function historySearch(payload = {}) {
   const { tabId } = await openTimesheetListTab();
   try {
     const rows = await collectHistoryRows(tabId, { status: "all", from, to, limit });
+    const readable = rows.filter((row) => !/open/i.test(row.status || "") && /action=report/i.test(row.reportUrl || ""));
+    const skippedOpen = rows.length - readable.length;
     const matches = [];
-    for (const row of rows) {
-      if (/open/i.test(row.status || "") || !/action=report/i.test(row.reportUrl || "")) continue;
+    for (const row of readable) {
       const report = await readHistoryReport(tabId, row);
       for (const entry of report.entries || []) {
         const haystack = [
@@ -679,7 +680,7 @@ async function historySearch(payload = {}) {
         }
       }
     }
-    return { query, scanned: rows.length, matches };
+    return { query, scanned: rows.length, skippedOpen, matches };
   } finally {
     await closeTempTab(tabId);
   }

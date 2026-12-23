@@ -58,6 +58,26 @@ func startOfSiteWeek(iso string, weekStartsOn int) string {
 	return addDays(iso, -offset)
 }
 
+// requestedWeekDate resolves the calendar date the caller means by "this
+// week": the explicit week argument when present, otherwise the first
+// entry date. Used for containment checks against the actually open
+// timesheet period, so it must not depend on the configured week start.
+func requestedWeekDate(weekArg string, entries []TimeEntryInput) string {
+	if weekArg != "" {
+		if parsed, err := parseWeekArg(weekArg); err == nil {
+			return parsed
+		}
+	}
+	for _, e := range entries {
+		if e.Date != "" {
+			if parsed, err := parseWeekArg(e.Date); err == nil {
+				return parsed
+			}
+		}
+	}
+	return ""
+}
+
 func endOfSiteWeek(iso string, weekStartsOn int) string {
 	return addDays(startOfSiteWeek(iso, weekStartsOn), 6)
 }

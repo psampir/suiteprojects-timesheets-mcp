@@ -375,18 +375,20 @@ func mcpTools() []mcpTool {
 				}
 				weekArg := argString(args, "week")
 				var weekStart string
+				requested := ""
 				if weekArg != "" {
 					parsed, err := parseWeekArg(weekArg)
 					if err != nil {
 						return errResult(err)
 					}
+					requested = parsed
 					weekStart = startOfSiteWeek(parsed, mcpConfig.WeekStartsOn)
 				} else if info.PeriodStart != nil {
 					weekStart = *info.PeriodStart
 				} else {
 					weekStart = startOfSiteWeek(todayISO(), mcpConfig.WeekStartsOn)
 				}
-				if info.PeriodStart == nil || *info.PeriodStart != weekStart {
+				if info.PeriodStart == nil || (requested != "" && !isWithinWeek(requested, *info.PeriodStart)) || (requested == "" && *info.PeriodStart != weekStart) {
 					return fail(fmt.Sprintf("The open timesheet is %s to %s, but the requested week starts %s. Open the correct week in the browser first.",
 						strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart))
 				}
@@ -430,7 +432,7 @@ func mcpTools() []mcpTool {
 						bridgeNote = err.Error()
 					} else if info.PageKind == "list" {
 						bridgeNote = listPageMessage(info)
-					} else if info.PeriodStart != nil && *info.PeriodStart == weekStart {
+					} else if info.PeriodStart != nil && isWithinWeek(requestedWeekDate(argString(args, "week"), allEntries), *info.PeriodStart) {
 						timesheet = &info
 					} else {
 						bridgeNote = fmt.Sprintf("The open tab is %s to %s, not %s. Open the requested week for a diff.", strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart)
@@ -618,6 +620,9 @@ func mcpTools() []mcpTool {
 					return errResult(err)
 				}
 				auditOne := func(report SavedReport, reportWeek string) AuditResult {
+					if report.PeriodStart != nil && *report.PeriodStart != "" {
+						reportWeek = *report.PeriodStart
+					}
 					return AuditEntries(allEntries, mappings, report, reportWeek)
 				}
 				if week := argString(args, "week"); week != "" {
@@ -763,10 +768,11 @@ func mcpTools() []mcpTool {
 					}
 					return fail("The open browser tab is not the weekly timesheet grid. Open the timesheet first.")
 				}
-				if info.PeriodStart == nil || *info.PeriodStart != weekStart {
+				if info.PeriodStart == nil || !isWithinWeek(requestedWeekDate(argString(args, "week"), allEntries), *info.PeriodStart) {
 					return fail(fmt.Sprintf("The open timesheet is %s to %s, but the requested week starts %s. Open the correct week in the browser first.",
 						strOr(info.PeriodStart, "?"), strOr(info.PeriodEnd, "?"), weekStart))
 				}
+				weekStart = *info.PeriodStart
 				if !strings.EqualFold(strOr(info.Status, ""), "open") {
 					return fail(fmt.Sprintf("The timesheet is %s; only Open timesheets can be filled.", strOr(info.Status, "?")))
 				}

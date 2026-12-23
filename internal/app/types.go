@@ -193,9 +193,10 @@ type HistorySearchMatch struct {
 }
 
 type HistorySearchResult struct {
-	Query   string               `json:"query"`
-	Scanned int                  `json:"scanned"`
-	Matches []HistorySearchMatch `json:"matches"`
+	Query       string               `json:"query"`
+	Scanned     int                  `json:"scanned"`
+	SkippedOpen int                  `json:"skippedOpen"`
+	Matches     []HistorySearchMatch `json:"matches"`
 }
 
 func strPtr(s string) *string { return &s }
