@@ -117,15 +117,16 @@
   }
   .pkg code { color: var(--accent); font-weight: 700; }
   .panel a { color: var(--accent); font-weight: 600; }
+  .codewrap { position: relative; margin: 14px 0; }
   .codeblock {
-    position: relative; background: var(--code-bg); color: var(--code-ink);
-    border-radius: 12px; padding: 16px 18px; margin: 14px 0;
+    background: var(--code-bg); color: var(--code-ink);
+    border-radius: 12px; padding: 16px 18px;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.65;
     overflow-x: auto; white-space: pre;
   }
   .codeblock .c { color: var(--code-muted); }
   .copybtn {
-    position: absolute; top: 8px; right: 8px; font: inherit; font-size: 11.5px; font-weight: 700;
+    position: absolute; top: 8px; right: 8px; z-index: 1; font: inherit; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700;
     background: rgba(255,255,255,.08); color: var(--code-ink); border: 1px solid rgba(255,255,255,.18);
     border-radius: 7px; padding: 4px 10px; cursor: pointer;
   }
@@ -316,42 +317,42 @@
     <div class="panel on" data-panel="macos">
       <div class="pkg"><b>Homebrew:</b> <code>brew install psampir/tap/suiteprojects-timesheets</code></div>
       <p>Download <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest">suiteprojects-timesheets-darwin-arm64</a> (or <code>-darwin-amd64</code> on Intel), move it to <code>~/.local/bin/</code>, make it executable, and run <code>suiteprojects-timesheets setup</code> once. Then add to your MCP client:</p>
-      <div class="codeblock"><button class="copybtn" type="button">Copy</button>{
+      <div class="codewrap"><button class="copybtn" type="button">Copy</button><div class="codeblock">{
   "mcpServers": {
     "suiteprojects-timesheets": {
       "command": "/Users/you/.local/bin/suiteprojects-timesheets",
       "args": []
     }
   }
-}</div>
+}</div></div>
       <p><b style="color:var(--ink)">Next: load the browser extension.</b> <code>setup</code> extracted it to <code>~/.suiteprojects-mcp/extension</code>. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked, and select that folder. Then open your weekly timesheet tab and click the extension icon: port and token are already provisioned, so the popup connects on its own. After an update, restart your MCP client and click <b>Reload extension</b> in the popup.</p>
     </div>
 
     <div class="panel" data-panel="linux">
       <div class="pkg"><b>Homebrew:</b> <code>brew install psampir/tap/suiteprojects-timesheets</code></div>
       <p>Download <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest">suiteprojects-timesheets-linux-amd64</a> (or <code>-linux-arm64</code>), move it to <code>~/.local/bin/</code>, make it executable, and run <code>suiteprojects-timesheets setup</code> once. Then add to your MCP client:</p>
-      <div class="codeblock"><button class="copybtn" type="button">Copy</button>{
+      <div class="codewrap"><button class="copybtn" type="button">Copy</button><div class="codeblock">{
   "mcpServers": {
     "suiteprojects-timesheets": {
       "command": "/home/you/.local/bin/suiteprojects-timesheets",
       "args": []
     }
   }
-}</div>
+}</div></div>
       <p><b style="color:var(--ink)">Next: load the browser extension.</b> <code>setup</code> extracted it to <code>~/.suiteprojects-mcp/extension</code>. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked, and select that folder. Then open your weekly timesheet tab and click the extension icon: port and token are already provisioned, so the popup connects on its own. After an update, restart your MCP client and click <b>Reload extension</b> in the popup.</p>
     </div>
 
     <div class="panel" data-panel="windows">
       <div class="pkg"><b>Scoop:</b> <code>scoop bucket add suiteprojects https://github.com/psampir/suiteprojects-timesheets-mcp</code> then <code>scoop install suiteprojects-timesheets</code></div>
       <p>Download <a href="https://github.com/psampir/suiteprojects-timesheets-mcp/releases/latest">suiteprojects-timesheets-windows-amd64.exe</a>, move it to <code>%LOCALAPPDATA%\Programs\suiteprojects-timesheets\</code>, and run <code>setup</code> once. Then add to your MCP client:</p>
-      <div class="codeblock"><button class="copybtn" type="button">Copy</button>{
+      <div class="codewrap"><button class="copybtn" type="button">Copy</button><div class="codeblock">{
   "mcpServers": {
     "suiteprojects-timesheets": {
       "command": "C:\\Users\\you\\AppData\\Local\\Programs\\suiteprojects-timesheets\\suiteprojects-timesheets.exe",
       "args": []
     }
   }
-}</div>
+}</div></div>
       <p><b style="color:var(--ink)">Next: load the browser extension.</b> <code>setup</code> extracted it to <code>%USERPROFILE%\.suiteprojects-mcp\extension</code>. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked, and select that folder. Then open your weekly timesheet tab and click the extension icon: port and token are already provisioned, so the popup connects on its own. After an update, restart your MCP client and click <b>Reload extension</b> in the popup.</p>
     </div>
 
@@ -359,7 +360,7 @@
 
     <details style="max-width:640px;margin:22px auto 0">
       <summary style="cursor:pointer;font-weight:700;text-align:center">Or let your agent do the setup: copy this prompt into your AI assistant</summary>
-      <div class="codeblock" style="margin-top:14px;text-align:left"><button class="copybtn" type="button">Copy</button>Set up the SuiteProjects Timesheets MCP server on this machine.
+      <div class="codewrap"><button class="copybtn" type="button">Copy</button><div class="codeblock" style="text-align:left">Set up the SuiteProjects Timesheets MCP server on this machine.
 
 1. Install the binary, preferring a package manager when available:
    - macOS or Linux with Homebrew: brew install psampir/tap/suiteprojects-timesheets
@@ -377,7 +378,7 @@
 4. Add this server to YOUR OWN MCP client configuration (the client you are running in now), using the snippet from step 3 and your client's correct format (e.g. OpenCode uses mcp.servers with command as an array). Show me the exact config entry before writing it.
 5. Tell me to: (a) load the extracted extension folder printed by setup as an unpacked extension in my browser (edge://extensions or chrome://extensions, Developer mode), (b) open my weekly timesheet tab, and (c) restart/reconnect this client so the new MCP server loads.
 6. After I confirm those steps, call timesheet_bridge_status (this starts the bridge daemon on first use; if it reports not connected, wait a few seconds and call it again), then run: suiteprojects-timesheets doctor
-   and report anything that still needs my manual action. Do not click Save or Save &amp; Submit anywhere.</div>
+   and report anything that still needs my manual action. Do not click Save or Save &amp; Submit anywhere.</div></div>
     </details>
 
     <p class="sub" style="margin-top:18px">Prefer to build it yourself? <code>go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets</code> (Go 1.24+). Details in the <a href="https://github.com/psampir/suiteprojects-timesheets-mcp#development">README</a>.</p>
