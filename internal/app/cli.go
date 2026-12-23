@@ -116,7 +116,10 @@ func withBridge(waitMs int, fn func(client *BridgeDaemonClient) error) error {
 	if err != nil {
 		return err
 	}
-	client, err := EnsureDaemon(config)
+	// Same funnel as the MCP bridge tools: spawn if absent, replace if
+	// older, keep a daemon at this version or newer. Doctor stays on
+	// EnsureDaemon so the diagnostic command does not replace a daemon.
+	client, err := ensureCurrentBridgeClient(config)
 	if err != nil {
 		return err
 	}

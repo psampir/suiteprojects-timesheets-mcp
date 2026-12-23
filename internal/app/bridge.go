@@ -40,6 +40,7 @@ type BridgeStatus struct {
 	Port           int               `json:"port"`
 	Token          string            `json:"token"`
 	WSURL          string            `json:"wsUrl"`
+	ServerVersion  string            `json:"serverVersion,omitempty"`
 	Client         *BridgeClientInfo `json:"client"`
 	LastError      *string           `json:"lastError"`
 	LastDisconnect *BridgeDisconnect `json:"lastDisconnect,omitempty"`
@@ -93,6 +94,10 @@ type BridgeServer struct {
 	config *AppConfig
 	Port   int
 	Token  string
+	// Version is the server version this process reports in its status
+	// and bridge messages. Production sets it to serverVersion; tests
+	// may inject an older value.
+	Version string
 
 	mu             sync.Mutex
 	httpServer     *http.Server
@@ -121,9 +126,20 @@ func NewBridgeServer(config *AppConfig) *BridgeServer {
 		config:         config,
 		Port:           bridgePort(),
 		Token:          EnsureBridgeToken(config),
+		Version:        serverVersion,
 		pending:        map[string]chan requestResult{},
 		controlPending: map[string]chan requestResult{},
 	}
+}
+
+// bridgeVersion reports the version this process claims to be. It falls
+// back to the serverVersion const for servers built without
+// NewBridgeServer.
+func (s *BridgeServer) bridgeVersion() string {
+	if s.Version != "" {
+		return s.Version
+	}
+	return serverVersion
 }
 
 func (s *BridgeServer) wsURL() string {
@@ -262,7 +278,7 @@ func (s *BridgeServer) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	s.lastDisconnect = nil
 	s.mu.Unlock()
 	logData("bridge extension connected", map[string]any{"origin": origin})
-	_ = s.writeJSON(conn, bridgeMessage{Type: "welcome", Ts: int64(s.Port), Version: serverVersion})
+	_ = s.writeJSON(conn, bridgeMessage{Type: "welcome", Ts: int64(s.Port), Version: s.bridgeVersion()})
 	go s.heartbeat(conn, done)
 	go s.readLoop(conn, false)
 }
@@ -281,7 +297,7 @@ func (s *BridgeServer) heartbeat(conn *websocket.Conn, done chan struct{}) {
 			if current != conn {
 				return
 			}
-			if err := s.writeJSON(conn, bridgeMessage{Type: "ping", Ts: time.Now().UnixMilli(), Version: serverVersion}); err != nil {
+			if err := s.writeJSON(conn, bridgeMessage{Type: "ping", Ts: time.Now().UnixMilli(), Version: s.bridgeVersion()}); err != nil {
 				return
 			}
 		}
@@ -523,6 +539,7 @@ func (s *BridgeServer) statusInternal() BridgeStatus {
 		Port:           s.Port,
 		Token:          s.Token,
 		WSURL:          s.wsURL(),
+		ServerVersion:  s.bridgeVersion(),
 		Client:         s.client,
 		LastError:      s.lastError,
 		LastDisconnect: s.lastDisconnect,

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.11] - 2026-12-23
+
+### Fixed
+
+- **An outdated bridge daemon is replaced automatically after updating.**
+  The daemon is a separate long-lived process, so updating the binary and
+  restarting the MCP client left a pre-upgrade daemon running the old code:
+  its welcome and ping messages carried no server version, the popup could
+  not show a Server version, and it never idle-exited while the extension
+  stayed connected. The daemon status now reports its own version, and on
+  the first bridge call the MCP server shuts down a daemon that is older
+  or predates the version field and spawns the current binary instead. A
+  daemon newer than the client is kept as is, never downgraded, and
+  `timesheet_bridge_status` prints the daemon version it actually talks
+  to. The extension reconnects on its own within a few seconds.
+
 ## [0.3.10] - 2026-12-23
 
 ### Added

@@ -27,9 +27,11 @@ path anywhere in the server, CLI, or extension.
      `packaging/` copy.
   6. The Pages workflow deploys `site/` on pushes to `main` that touch
      `site/**` or `docs/images/**` (it copies the images in at deploy time).
-     Verify the live URL returns 200. GitHub macOS CI runners queue for a
-     long time and sometimes get cancelled without starting; ubuntu and
-     windows plus local macOS runs are the practical signal until then.
+     Verify the live URL returns 200. macOS is not in the CI matrix because
+     GitHub macOS runners queue and get cancelled without starting so often
+     that the leg carried no signal, and the ubuntu plus windows CI legs, the
+     release workflow test job, and local macOS test/build runs before
+     releases are the practical signal.
 - If `git push` over SSH authenticates as a different account than the
   repository owner, push over HTTPS with the GitHub CLI credential helper
   instead of debugging SSH keys.

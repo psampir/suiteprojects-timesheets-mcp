@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -416,5 +418,84 @@ func TestBridgeControlStatusResponse(t *testing.T) {
 	}
 	if !bridgeClientMatches(*msg.Status, pageURL, "Timesheet | SuiteProjects Pro", "1.2.3", "testext") {
 		t.Errorf("control status does not report the expected client: %s", describeBridgeStatus(*msg.Status))
+	}
+}
+
+// TestBridgeStatusReportsServerVersion proves the owner status carries the
+// version injected into the BridgeServer (defaulting to serverVersion in
+// production), under the serverVersion JSON field the daemon client reads.
+func TestBridgeStatusReportsServerVersion(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("SUITEPROJECTS_DATA_DIR", dir)
+	config, err := loadConfig(&AppConfig{DataDir: dir})
+	if err != nil {
+		t.Fatalf("load test config: %v", err)
+	}
+	server := NewBridgeServer(config)
+	if got := server.Status().ServerVersion; got != serverVersion {
+		t.Errorf("default status ServerVersion = %q, want serverVersion %q", got, serverVersion)
+	}
+	server.Version = "0.3.9"
+	status := server.statusInternal()
+	if status.ServerVersion != "0.3.9" {
+		t.Errorf("injected status ServerVersion = %q, want %q", status.ServerVersion, "0.3.9")
+	}
+	data, err := json.Marshal(status)
+	if err != nil {
+		t.Fatalf("marshal status: %v", err)
+	}
+	if !strings.Contains(string(data), `"serverVersion":"0.3.9"`) {
+		t.Error("status JSON missing the serverVersion field with the injected version")
+	}
+}
+
+// TestBridgeDaemonClientShutdown proves the client POSTs to /shutdown with
+// the x-bridge-token header and reports a non-200 answer as an error. The
+// handler here is a local stand-in for the daemon HTTP endpoint: the real
+// /shutdown handler lives in RunBridgeDaemon and exits the process, so it
+// cannot run in-process.
+func TestBridgeDaemonClientShutdown(t *testing.T) {
+	dir := t.TempDir()
+	config, err := loadConfig(&AppConfig{DataDir: dir})
+	if err != nil {
+		t.Fatalf("load test config: %v", err)
+	}
+	client := NewBridgeDaemonClient(config)
+
+	var gotMethod, gotPath, gotToken string
+	statusCode := http.StatusOK
+	daemon := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		gotToken = r.Header.Get("x-bridge-token")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(statusCode)
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer daemon.Close()
+	daemonURL, err := url.Parse(daemon.URL)
+	if err != nil {
+		t.Fatalf("parse test daemon URL: %v", err)
+	}
+	t.Setenv("SUITEPROJECTS_DAEMON_PORT", daemonURL.Port())
+
+	if err := client.Shutdown(); err != nil {
+		t.Fatalf("client Shutdown against 200 stand-in: %v", err)
+	}
+	if gotMethod != http.MethodPost {
+		t.Errorf("shutdown method = %q, want POST", gotMethod)
+	}
+	if gotPath != "/shutdown" {
+		t.Errorf("shutdown path = %q, want /shutdown", gotPath)
+	}
+	if gotToken == "" || gotToken != client.Token {
+		t.Error("shutdown request did not carry the client bridge token header")
+	}
+
+	statusCode = http.StatusUnauthorized
+	if err := client.Shutdown(); err == nil {
+		t.Error("client Shutdown against 401 stand-in = nil error, want failure")
+	} else if !strings.Contains(err.Error(), "401") {
+		t.Errorf("client Shutdown error = %v, want it to mention 401", err)
 	}
 }

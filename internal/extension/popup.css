@@ -273,13 +273,6 @@ button:active {
   transform: translateY(1px);
 }
 
-.hint {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-  margin: 12px 0 0;
-}
-
 .actions-full {
   margin-top: 8px;
 }

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const serverVersion = "0.3.10"
+const serverVersion = "0.3.11"
 
 const historySearchGuidance = "If any entry is unmapped or you are unsure how it should be booked, do not guess: ask the user whether you should " +
 	"search their saved timesheet history for how they booked a similar label before (timesheet_search). If they agree, " +
@@ -67,12 +67,54 @@ func resolveEntriesWeek(entries []TimeEntryInput, raw string) (string, error) {
 	return ResolveWeekStartFromEntries(entries, raw, mcpConfig.WeekStartsOn)
 }
 
+// ensureCurrentBridgeClient returns a client backed by a daemon running
+// this binary's version (or a newer one). An unreachable daemon is spawned
+// via EnsureDaemon. A reachable daemon older than this binary, including
+// one predating the version field, is shut down and replaced by spawning
+// the current binary; a daemon at this version or newer is kept as is.
+func ensureCurrentBridgeClient(config *AppConfig) (*BridgeDaemonClient, error) {
+	client := NewBridgeDaemonClient(config)
+	status, err := client.Status()
+	if err != nil {
+		return EnsureDaemon(config)
+	}
+	if !daemonNeedsReplacement(status.ServerVersion, serverVersion) {
+		return client, nil
+	}
+	oldVersion := status.ServerVersion
+	// Tolerate shutdown errors: a racing client may already have shut
+	// the daemon down while replacing it.
+	_ = client.Shutdown()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		next, serr := client.Status()
+		if serr != nil {
+			break
+		}
+		if next.ServerVersion != oldVersion {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	spawned, serr := EnsureDaemon(config)
+	if serr != nil {
+		// Degrade to the existing flow if a daemon is answering again
+		// (for example a racing spawn won), otherwise report the failure.
+		if _, serr2 := client.Status(); serr2 == nil {
+			return client, nil
+		}
+		return nil, serr
+	}
+	return spawned, nil
+}
+
 func describeBridge() string {
 	client := bridgeClient()
 	// timesheet_bridge_status is itself a bridge tool, so it may start the
-	// daemon (on-demand start on first bridge use). The extension reconnects
-	// on its own cycle within a few seconds of the daemon coming up.
-	if spawned, serr := EnsureDaemon(mcpConfig); serr == nil && spawned != nil {
+	// daemon (on-demand start on first bridge use) or replace one running
+	// an older version. The extension reconnects on its own cycle within a
+	// few seconds of the daemon coming up.
+	if spawned, serr := ensureCurrentBridgeClient(mcpConfig); serr == nil && spawned != nil {
 		client = spawned
 		mcpBridge = client
 	}
@@ -105,7 +147,11 @@ func describeBridge() string {
 		)
 		return strings.Join(nonEmpty(lines), "\n")
 	}
-	lines := []string{"Bridge: **connected**.", fmt.Sprintf("Port: `%d`", status.Port), "Server: " + serverVersion}
+	daemonVersion := status.ServerVersion
+	if daemonVersion == "" {
+		daemonVersion = serverVersion
+	}
+	lines := []string{"Bridge: **connected**.", fmt.Sprintf("Port: `%d`", status.Port), "Server: " + daemonVersion}
 	if status.Client != nil {
 		if status.Client.Version != nil {
 			lines = append(lines, "Extension: "+*status.Client.Version)
@@ -131,19 +177,21 @@ func nonEmpty(lines []string) []string {
 }
 
 func requireBridge() (*BridgeDaemonClient, error) {
-	client := bridgeClient()
+	// On-demand: spawn the daemon now if none is running, replace one
+	// running an older version, and keep one at this version or newer.
+	client, err := ensureCurrentBridgeClient(mcpConfig)
+	if err != nil {
+		return nil, fmt.Errorf("could not start the bridge daemon: %w", err)
+	}
+	mcpBridge = client
 	status, err := client.Status()
-	if err != nil || !status.Connected {
-		// On-demand: spawn the daemon now (no-op if one is already running).
-		spawned, serr := EnsureDaemon(mcpConfig)
-		if serr != nil {
-			return nil, fmt.Errorf("could not start the bridge daemon: %w", serr)
-		}
-		client = spawned
-		mcpBridge = client
-		// The daemon may have just been spawned: the extension reconnects on
-		// its own cycle (a few seconds), so wait briefly for it instead of
-		// failing the first call after a spawn.
+	if err != nil {
+		return nil, err
+	}
+	if !status.Connected {
+		// The daemon may have just been spawned or replaced: the
+		// extension reconnects on its own cycle (a few seconds), so wait
+		// briefly for it instead of failing the first call after a spawn.
 		deadline := time.Now().Add(15 * time.Second)
 		for {
 			status, err = client.Status()
@@ -422,8 +470,9 @@ func mcpTools() []mcpTool {
 				}
 				var timesheet *TimesheetInfo
 				bridgeNote := ""
-				// On-demand: preview is a bridge call, so it may spawn the daemon.
-				if daemonClient, derr := EnsureDaemon(mcpConfig); derr != nil {
+				// On-demand: preview is a bridge call, so it may spawn the
+				// daemon or replace one running an older version.
+				if daemonClient, derr := ensureCurrentBridgeClient(mcpConfig); derr != nil {
 					bridgeNote = derr.Error()
 				} else {
 					mcpBridge = daemonClient

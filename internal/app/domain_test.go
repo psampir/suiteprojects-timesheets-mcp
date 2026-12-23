@@ -1789,3 +1789,61 @@ func TestDomainFormatHistorySearch(t *testing.T) {
 		t.Errorf("skipped line should be absent when SkippedOpen is 0:\n%s", withMatches)
 	}
 }
+
+func TestDomainDaemonNeedsReplacement(t *testing.T) {
+	cases := []struct {
+		name   string
+		daemon string
+		own    string
+		want   bool
+	}{
+		{"equal", "0.3.10", "0.3.10", false},
+		{"older patch", "0.3.9", "0.3.10", true},
+		{"older minor", "0.2.99", "0.3.10", true},
+		{"older major", "0.9.9", "1.0.0", true},
+		{"newer patch", "0.3.11", "0.3.10", false},
+		{"newer minor", "0.4.0", "0.3.10", false},
+		{"newer major", "1.0.0", "0.3.10", false},
+		{"empty daemon version", "", "0.3.10", true},
+		{"whitespace daemon version", "   ", "0.3.10", true},
+		{"malformed daemon version", "bogus", "0.3.10", true},
+		{"malformed daemon component", "0.3.x", "0.3.10", true},
+		{"malformed equal versions", "dev", "dev", false},
+		{"malformed daemon newer looking suffix", "0.3.11-beta", "0.3.10", true},
+		{"padded equal", "0.3", "0.3.0", false},
+		{"padded daemon newer", "0.3.1", "0.3", false},
+		{"padded daemon older", "0.3", "0.3.1", true},
+		{"v prefix older", "v0.3.9", "0.3.10", true},
+		{"v prefix newer", "v0.3.11", "0.3.10", false},
+		{"v prefix equal numerically", "v0.3.10", "0.3.10", false},
+		{"surrounding spaces older", " 0.3.9 ", "0.3.10", true},
+		{"empty own version", "0.3.10", "", true},
+		{"both empty", "", "", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := daemonNeedsReplacement(tc.daemon, tc.own); got != tc.want {
+				t.Errorf("daemonNeedsReplacement(%q, %q) = %v, want %v", tc.daemon, tc.own, got, tc.want)
+			}
+		})
+	}
+
+	compareCases := []struct {
+		a, b string
+		want int
+		ok   bool
+	}{
+		{"0.3.10", "0.3.10", 0, true},
+		{"0.3.9", "0.3.10", -1, true},
+		{"0.3.11", "0.3.10", 1, true},
+		{"0.3", "0.3.0", 0, true},
+		{"bogus", "0.3.10", 0, false},
+		{"0.3.10", "", 0, false},
+	}
+	for _, tc := range compareCases {
+		got, ok := compareDottedVersions(tc.a, tc.b)
+		if ok != tc.ok || (ok && got != tc.want) {
+			t.Errorf("compareDottedVersions(%q, %q) = %d, %v, want %d, %v", tc.a, tc.b, got, ok, tc.want, tc.ok)
+		}
+	}
+}

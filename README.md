@@ -151,7 +151,7 @@ On Windows use the `.exe` path, e.g. `"C:\\path\\to\\suiteprojects-timesheets.ex
 ## Updating
 
 1. Update the binary: `brew upgrade suiteprojects-timesheets` (macOS/Linux) or `scoop update suiteprojects-timesheets` (Windows); manual installs verify `SHA256SUMS` and replace by rename (temp file, then rename over), not copy over in place.
-2. Restart the MCP client: on startup the server refreshes the extracted extension folder when versions differ.
+2. Restart the MCP client: on startup the server refreshes the extracted extension folder when versions differ and replaces a bridge daemon running an older version, so no manual daemon restart is needed.
 3. Open the extension popup: the version line shows the Extension and Server versions, and if the red note says newer files are on disk, click **Reload extension** to apply.
 
 Details in [docs/setup.md](docs/setup.md#updating).
@@ -325,7 +325,7 @@ More detail: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Status
 
-Version 0.3.10. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
+Version 0.3.11. The site is a moving target: selectors can change without notice, and the extension is intentionally limited to filling the draft. It is not a supported Oracle/NetSuite integration.
 
 ## License
 

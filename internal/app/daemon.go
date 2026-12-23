@@ -204,6 +204,113 @@ func (c *BridgeDaemonClient) Status() (BridgeStatus, error) {
 	return status, nil
 }
 
+// Shutdown asks the daemon to exit via its /shutdown endpoint. Callers
+// replacing an older daemon tolerate errors: a racing client may already
+// have shut the daemon down, in which case the daemon may exit before or
+// while answering.
+func (c *BridgeDaemonClient) Shutdown() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url("/shutdown"), nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("x-bridge-token", c.Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("bridge daemon shutdown failed (%d)", resp.StatusCode)
+	}
+	return nil
+}
+
+// parseDottedVersion parses a dotted-numeric version such as "0.3.10"
+// (an optional leading "v" is allowed) into its numeric components.
+func parseDottedVersion(version string) ([]int, bool) {
+	version = strings.TrimSpace(version)
+	version = strings.TrimPrefix(version, "v")
+	version = strings.TrimPrefix(version, "V")
+	if version == "" {
+		return nil, false
+	}
+	parts := strings.Split(version, ".")
+	out := make([]int, 0, len(parts))
+	for _, part := range parts {
+		if part == "" {
+			return nil, false
+		}
+		for _, r := range part {
+			if r < '0' || r > '9' {
+				return nil, false
+			}
+		}
+		n, err := strconv.Atoi(part)
+		if err != nil {
+			return nil, false
+		}
+		out = append(out, n)
+	}
+	return out, true
+}
+
+// compareDottedVersions compares two dotted-numeric versions and returns
+// -1, 0, or 1. Missing trailing components count as zero. It reports
+// false when either version does not parse.
+func compareDottedVersions(a, b string) (int, bool) {
+	left, okLeft := parseDottedVersion(a)
+	if !okLeft {
+		return 0, false
+	}
+	right, okRight := parseDottedVersion(b)
+	if !okRight {
+		return 0, false
+	}
+	length := len(left)
+	if len(right) > length {
+		length = len(right)
+	}
+	for i := 0; i < length; i++ {
+		var l, r int
+		if i < len(left) {
+			l = left[i]
+		}
+		if i < len(right) {
+			r = right[i]
+		}
+		if l < r {
+			return -1, true
+		}
+		if l > r {
+			return 1, true
+		}
+	}
+	return 0, true
+}
+
+// daemonNeedsReplacement reports whether a reachable daemon reporting
+// daemonVersion should be shut down and replaced by this binary. Equal
+// versions and a newer daemon are kept (an older client must never shut
+// down a newer daemon). An empty daemon version (a daemon predating the
+// version field) and an unparsable daemon version are treated as older.
+func daemonNeedsReplacement(daemonVersion, ownVersion string) bool {
+	daemonVersion = strings.TrimSpace(daemonVersion)
+	ownVersion = strings.TrimSpace(ownVersion)
+	if daemonVersion == ownVersion {
+		return false
+	}
+	if daemonVersion == "" {
+		return true
+	}
+	cmp, ok := compareDottedVersions(daemonVersion, ownVersion)
+	if !ok {
+		return true
+	}
+	return cmp < 0
+}
+
 // Request sends a command through the daemon. When out is non-nil the data
 // payload is decoded into it; otherwise the raw payload is returned via out
 // as *json.RawMessage when provided.

@@ -153,7 +153,10 @@ and check the client logs.
    Source checkout users: `git pull && go build -o suiteprojects-timesheets ./cmd/suiteprojects-timesheets`.
 2. Restart the MCP client. On startup the server refreshes the extracted extension
    folder when versions differ, preserving the provisioned token, so re-running
-   `setup` is only needed after a first install. The bridge token stays in
+   `setup` is only needed after a first install. On the first bridge call after
+   the restart the server also replaces a bridge daemon running an older
+   version (the extension reconnects on its own), so no manual daemon restart
+   is needed. The bridge token stays in
    `~/.suiteprojects-mcp/bridge-token`; the extension keeps its stored token.
 3. Open the extension popup. The version line shows the Extension and Server
    versions, and if the red note says newer files are on disk, click
