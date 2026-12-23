@@ -369,11 +369,26 @@ try {
         if (details) details.open = false;
       }).catch(() => {});
     };
+    // The background worker learns the server version from the bridge
+    // heartbeat; wait for the Server segment before each capture so a
+    // worker restart does not leave the version line Extension-only.
+    const waitForServerVersion = () =>
+      waitFor(async () => {
+        const v = await popup
+          .evaluate(() => {
+            const el = document.getElementById("versions");
+            return el ? { hidden: el.hidden, text: el.textContent || "" } : null;
+          })
+          .catch(() => null);
+        return v && !v.hidden && v.text.includes("Server") ? v.text : null;
+      }, 20000, "server version in popup");
     await genericizePopup();
+    await waitForServerVersion();
     await popup.locator("body").screenshot({ path: path.join(IMAGES_DIR, "popup-light.png") });
     await popup.emulateMedia({ colorScheme: "dark" });
     await popup.waitForTimeout(300);
     await genericizePopup();
+    await waitForServerVersion();
     await popup.locator("body").screenshot({ path: path.join(IMAGES_DIR, "popup-dark.png") });
     await popup.close();
     console.log("popup screenshots saved");
