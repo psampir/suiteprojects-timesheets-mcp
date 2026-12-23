@@ -1,12 +1,16 @@
 {
-    "version": "0.3.9",
+    "version": "0.3.10",
     "description": "Unofficial MCP server that fills NetSuite SuiteProjects Pro weekly timesheet drafts from entries supplied by your agent, through your signed in Chromium browser",
     "homepage": "https://github.com/psampir/suiteprojects-timesheets-mcp",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v0.3.9/suiteprojects-timesheets-windows-amd64.exe",
-            "hash": "f2ca9674a4d2d8c5b98aefc0e98c4ef060a60ace3b65e70190728bc99d749a32"
+            "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v0.3.10/suiteprojects-timesheets-windows-amd64.exe",
+            "hash": "a9e009ee3df31e83ec339e6a79c8699a731ea60eda545bccdd0594843cb930fc"
+        },
+        "arm64": {
+            "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v0.3.10/suiteprojects-timesheets-windows-arm64.exe",
+            "hash": "918cf0ae3fdc943d31322c4b85455a3524339af6c0d07f7d7d40f9ce0a8c74b3"
         }
     },
     "bin": "suiteprojects-timesheets.exe",
@@ -22,11 +26,20 @@
                     "mode": "extract",
                     "find": "$sha256[\\x20\\t]+$basename"
                 }
+            },
+            "arm64": {
+                "url": "https://github.com/psampir/suiteprojects-timesheets-mcp/releases/download/v$version/suiteprojects-timesheets-windows-arm64.exe",
+                "hash": {
+                    "url": "$baseurl/SHA256SUMS",
+                    "mode": "extract",
+                    "find": "$sha256[\\x20\\t]+$basename"
+                }
             }
         }
     },
     "notes": [
         "Run suiteprojects-timesheets setup once to create your local config and extract the browser extension.",
-        "Load the extension folder under %USERPROFILE%/.suiteprojects-mcp/extension as an unpacked extension in your Chromium browser, then point your MCP client at this binary. See the homepage for the full setup steps."
+        "Load the extension folder under %USERPROFILE%/.suiteprojects-mcp/extension as an unpacked extension in your Chromium browser, then point your MCP client at this binary. See the homepage for the full setup steps.",
+        "After updating, restart your MCP client, then reload the extension from its popup if the red note appears. The popup version line shows the Extension and Server versions."
     ]
 }
